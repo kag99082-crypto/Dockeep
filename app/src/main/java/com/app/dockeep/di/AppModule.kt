@@ -6,6 +6,7 @@ import com.app.dockeep.data.db.AppDatabase
 import com.app.dockeep.data.db.CustomFieldDao
 import com.app.dockeep.data.db.FileMetadataDao
 import com.app.dockeep.data.db.NoteDao
+import com.app.dockeep.data.db.NoteFieldDao
 import com.app.dockeep.data.db.PasswordEntryDao
 import com.app.dockeep.data.db.TemplateDao
 import com.app.dockeep.data.files.FilesRepository
@@ -16,7 +17,6 @@ import com.app.dockeep.data.repository.MetadataRepository
 import com.app.dockeep.data.repository.NoteRepository
 import com.app.dockeep.data.repository.PasswordRepository
 import com.app.dockeep.data.repository.SearchRepository
-import com.app.dockeep.utils.MasterPasswordManager
 import com.app.dockeep.utils.SessionManager
 import dagger.Module
 import dagger.Provides
@@ -47,13 +47,17 @@ object AppModule {
     @Provides fun provideCustomFieldDao(db: AppDatabase): CustomFieldDao = db.customFieldDao()
     @Provides fun provideTemplateDao(db: AppDatabase): TemplateDao = db.templateDao()
     @Provides fun provideNoteDao(db: AppDatabase): NoteDao = db.noteDao()
+    @Provides fun provideNoteFieldDao(db: AppDatabase): NoteFieldDao = db.noteFieldDao()
     @Provides fun providePasswordEntryDao(db: AppDatabase): PasswordEntryDao = db.passwordEntryDao()
 
     @Singleton @Provides
     fun provideMetadataRepository(db: AppDatabase): MetadataRepository = MetadataRepository(db)
 
     @Singleton @Provides
-    fun provideNoteRepository(db: AppDatabase): NoteRepository = NoteRepository(db)
+    fun provideNoteRepository(
+        db: AppDatabase,
+        session: SessionManager,
+    ): NoteRepository = NoteRepository(db, session)
 
     @Singleton @Provides
     fun providePasswordRepository(
