@@ -3,7 +3,7 @@ package com.app.dockeep.data.db
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-enum class FieldType { TEXT, PASSWORD, URL, DATE, NUMBER, MULTILINE }
+enum class FieldType { TEXT, PASSWORD, URL, DATE, NUMBER, MULTILINE, TAG }
 
 @Entity(tableName = "file_metadata")
 data class FileMetadataEntity(
@@ -41,10 +41,6 @@ data class TemplateFieldEntity(
     val order: Int = 0,
 )
 
-/**
- * یادداشت: fileUri == null → مستقل.
- * اگه isEncrypted == true، محتوای content با master key رمزنگاری‌شده ذخیره شده.
- */
 @Entity(tableName = "notes")
 data class NoteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -57,9 +53,21 @@ data class NoteEntity(
 )
 
 /**
- * کل رکورد به‌صورت JSON رمزنگاری‌شده در encryptedData ذخیره می‌شه:
- * { "siteName": "...", "username": "...", "password": "...", "url": "...", "notes": "..." }
+ * کادرهای داینامیک داخل هر پیام Saved Messages:
+ * - TAG (هشتگ): "#tag"
+ * - PASSWORD: رمز
+ * - URL, DATE, NUMBER, MULTILINE, TEXT: بقیه
  */
+@Entity(tableName = "note_fields")
+data class NoteFieldEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val noteId: Long,
+    val label: String,
+    val value: String,
+    val type: FieldType = FieldType.TEXT,
+    val order: Int = 0,
+)
+
 @Entity(tableName = "password_entries")
 data class PasswordEntryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
