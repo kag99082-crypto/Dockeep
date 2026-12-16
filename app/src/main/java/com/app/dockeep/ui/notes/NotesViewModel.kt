@@ -3,6 +3,7 @@ package com.app.dockeep.ui.notes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.dockeep.data.db.NoteEntity
+import com.app.dockeep.data.db.NoteFieldEntity
 import com.app.dockeep.data.repository.NoteRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,26 +18,40 @@ class NotesViewModel @Inject constructor(
     private val _notes = MutableStateFlow<List<NoteEntity>>(emptyList())
     val notes = _notes.asStateFlow()
 
+    private val _fieldsByNote = MutableStateFlow<Map<Long, List<NoteFieldEntity>>>(emptyMap())
+    val fieldsByNote = _fieldsByNote.asStateFlow()
+
     init { load() }
 
     fun load() {
         viewModelScope.launch {
-            _notes.value = repo.getStandalone()
+            val allNotes = repo.getStandalone()
+            _notes.value = allNotes
+            val map = mutableMapOf<Long, List<NoteFieldEntity>>()
+            allNotes.forEach { note ->
+                map[note.id] = repo.getFields(note.id)
+            }
+            _fieldsByNote.value = map
         }
     }
 
-    fun save(note: NoteEntity, onDone: () -> Unit = {}) {
-        viewModelScope.launch {
-            repo.save(note)
-            load()
-            onDone()
+    suspend fun loadNoteWithFields(noteId: Long): Pair<NoteEntity?, List<NoteFieldEntity>> {
+        return if (noteId == 0L) {
+            null to emptyList()
+        } else {
+            repo.get(noteId) to repo.getFields(noteId)
         }
     }
 
-    fun delete(id: Long) {
-        viewModelScope.launch {
-            repo.delete(id)
-            load()
-        }
+    suspend fun saveNoteWithFields(note: NoteEntity, fields: List<NoteFieldEntity>): Long {
+        val noteId = repo.save(note)
+        repo.saveFields(noteId, fields)
+        load()
+        return noteId
+    }
+
+    suspend fun deleteNoteWithFields(noteId: Long) {
+        repo.delete(noteId)
+        load()
     }
 }
