@@ -8,7 +8,10 @@ import androidx.activity.result.ActivityResult
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
+import com.app.dockeep.data.db.CustomFieldEntity
+import com.app.dockeep.data.db.FileMetadataEntity
 import com.app.dockeep.data.files.FilesRepository
 import com.app.dockeep.data.preferences.DataStoreRepository
 import com.app.dockeep.data.repository.MetadataRepository
@@ -58,30 +61,58 @@ class MainViewModel @Inject constructor(
         getAppTheme()
         getFirstStart()
         getDeleteOriginal()
-
         viewModelScope.launch(Dispatchers.IO) {
             getContentPathUri()?.let { uri -> loadFiles(uri) }
         }
     }
 
     suspend fun getContentPathUri(): String? = prefRepo.getString(CONTENT_PATH_KEY)
-    fun getSortType(): String = runBlocking { prefRepo.getString(SORT_TYPE_KEY) ?: "Name A - Z" }
-    fun setSortType(type: String) { viewModelScope.launch { prefRepo.putString(SORT_TYPE_KEY, type) } }
+
+    fun getSortType(): String = runBlocking {
+        prefRepo.getString(SORT_TYPE_KEY) ?: "Name A - Z"
+    }
+
+    fun setSortType(type: String) {
+        viewModelScope.launch { prefRepo.putString(SORT_TYPE_KEY, type) }
+    }
 
     fun getAppTheme() = runBlocking {
         prefRepo.getString(THEME_KEY)?.let {
             runCatching { ThemeMode.valueOf(it) }.getOrNull()?.let { _theme.value = it }
         }
     }
-    fun setAppTheme(th: ThemeMode) { viewModelScope.launch { _theme.value = th; prefRepo.putString(THEME_KEY, th.name) } }
 
-    fun getFirstStart() = runBlocking { firstStart.value = prefRepo.getBool(FIRST_START_KEY) ?: true }
-    fun setFirstStart(bool: Boolean) { viewModelScope.launch { prefRepo.putBool(FIRST_START_KEY, bool); firstStart.value = bool } }
+    fun setAppTheme(th: ThemeMode) {
+        viewModelScope.launch {
+            _theme.value = th
+            prefRepo.putString(THEME_KEY, th.name)
+        }
+    }
 
-    fun getDeleteOriginal() = runBlocking { deleteOriginal.value = prefRepo.getBool(DELETE_KEY) ?: false }
-    fun setDeleteOriginal(bool: Boolean) { viewModelScope.launch { prefRepo.putBool(DELETE_KEY, bool); deleteOriginal.value = bool } }
+    fun getFirstStart() = runBlocking {
+        firstStart.value = prefRepo.getBool(FIRST_START_KEY) ?: true
+    }
 
-    suspend fun rootExists(): Boolean = filesRepo.pathExists(getContentPathUri()?.toUri() ?: Uri.EMPTY)
+    fun setFirstStart(bool: Boolean) {
+        viewModelScope.launch {
+            prefRepo.putBool(FIRST_START_KEY, bool)
+            firstStart.value = bool
+        }
+    }
+
+    fun getDeleteOriginal() = runBlocking {
+        deleteOriginal.value = prefRepo.getBool(DELETE_KEY) ?: false
+    }
+
+    fun setDeleteOriginal(bool: Boolean) {
+        viewModelScope.launch {
+            prefRepo.putBool(DELETE_KEY, bool)
+            deleteOriginal.value = bool
+        }
+    }
+
+    suspend fun rootExists(): Boolean =
+        filesRepo.pathExists(getContentPathUri()?.toUri() ?: Uri.EMPTY)
 
     private suspend fun resolveFolderUri(folderUri: String): Uri {
         val uriString = folderUri.ifBlank { getContentPathUri() ?: "" }
@@ -189,17 +220,23 @@ class MainViewModel @Inject constructor(
         setSortType(type)
         when (type) {
             "Name A - Z" -> files.value = files.value.sortedWith(
-                compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.name.lowercase() }).toList()
+                compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.name.lowercase() }
+            ).toList()
             "Name Z - A" -> files.value = files.value.sortedWith(
-                compareByDescending<DocumentItem> { it.isFolder }.thenByDescending { it.name.lowercase() }).toList()
+                compareByDescending<DocumentItem> { it.isFolder }.thenByDescending { it.name.lowercase() }
+            ).toList()
             "Largest first" -> files.value = files.value.sortedWith(
-                compareByDescending<DocumentItem> { it.isFolder }.thenByDescending { it.size }).toList()
+                compareByDescending<DocumentItem> { it.isFolder }.thenByDescending { it.size }
+            ).toList()
             "Smallest first" -> files.value = files.value.sortedWith(
-                compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.size }).toList()
+                compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.size }
+            ).toList()
             "Newest first" -> files.value = files.value.sortedWith(
-                compareByDescending<DocumentItem> { it.isFolder }.thenByDescending { it.date }).toList()
+                compareByDescending<DocumentItem> { it.isFolder }.thenByDescending { it.date }
+            ).toList()
             "Oldest first" -> files.value = files.value.sortedWith(
-                compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.date }).toList()
+                compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.date }
+            ).toList()
         }
     }
 
@@ -228,5 +265,31 @@ class MainViewModel @Inject constructor(
             if (load) loadFiles(folderUri)
             if (remove) loadFiles(srcUri.toString())
         }
+    }
+
+    // ==== Metadata helpers ====
+
+    suspend fun loadMetadata(uri: String): Pair<FileMetadataEntity?, List<CustomFieldEntity>> {
+        return withContext(Dispatchers.IO) {
+            metadataRepo.getMetadata(uri) to metadataRepo.getFields(uri)
+        }
+    }
+
+    suspend fun saveMetadata(
+        uri: String,
+        title: String,
+        description: String,
+        fields: List<CustomFieldEntity>,
+    ) {
+        withContext(Dispatchers.IO) {
+            metadataRepo.saveMetadata(uri, title, description)
+            metadataRepo.deleteFieldForFile(uri)
+            fields.forEachIndexed { i, f ->
+                metadataRepo.addField(f.copy(fileUri = uri, order = i))
+            }
+        }
+        val fileUris = files.value.map { it.uri.toString() }
+        val updatedTitles = withContext(Dispatchers.IO) { metadataRepo.getTitlesFor(fileUris) }
+        withContext(Dispatchers.Main) { titles.value = updatedTitles }
     }
 }
