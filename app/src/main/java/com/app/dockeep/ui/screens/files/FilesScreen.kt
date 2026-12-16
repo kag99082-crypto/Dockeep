@@ -14,11 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -33,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -41,8 +38,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import com.app.dockeep.data.db.CustomFieldEntity
-import com.app.dockeep.data.db.FieldType
-import com.app.dockeep.data.db.NoteEntity
 import com.app.dockeep.model.DocumentItem
 import com.app.dockeep.ui.MainViewModel
 import com.app.dockeep.ui.components.AppSearchBar
@@ -63,12 +58,10 @@ import com.app.dockeep.ui.screens.files.components.SelectAllCheckbox
 import com.app.dockeep.ui.screens.files.components.SelectionTopBar
 import com.app.dockeep.utils.Constants.NOTES_ROUTE
 import com.app.dockeep.utils.Constants.PASSWORDS_ROUTE
-import com.app.dockeep.utils.Constants.SEARCH_ROUTE
 import com.app.dockeep.utils.Constants.SETTINGS_ROUTE
 import com.app.dockeep.utils.Helper.openDocument
 import com.app.dockeep.utils.Helper.openDocumentIntent
 import com.app.dockeep.utils.Helper.shareDocument
-import com.app.dockeep.data.repository.MetadataRepository
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -78,12 +71,7 @@ fun FilesScreen(
     uri: String,
     navController: NavController,
     onNavigate: (uri: String, path: String) -> Unit,
-    metadataRepo: MetadataRepository = androidx.compose.runtime.remember {
-        throw IllegalStateException("Must be provided")
-    },
 ) {
-    // این خط بالا رو باید حذف کنیم — به جای اون از hiltViewModel استفاده می‌کنیم
-    // ولی چون MetadataRepository تزریق نمی‌شه به Composable مستقیم، از ViewModel کمکی می‌گیریم
     val mainVM: MainViewModel = hiltViewModel(LocalActivity.current as ComponentActivity)
     val notesVM: NotesViewModel = hiltViewModel(LocalActivity.current as ComponentActivity)
     val passwordsVM: PasswordsViewModel = hiltViewModel(LocalActivity.current as ComponentActivity)
@@ -152,7 +140,7 @@ fun FilesScreen(
 
     TelegramBackground {
         Scaffold(
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            containerColor = Color.Transparent,
             modifier = Modifier.nestedScroll(scrollBehaviour.nestedScrollConnection),
             floatingActionButton = {
                 if (!isInSelectionMode) {
@@ -228,13 +216,11 @@ fun FilesScreen(
                     onCompress = { _ -> showArchiveDialog = true },
                     onEditMetadata = { item ->
                         selectedItem = item
-                        // Load metadata
                         scope.launch {
-                            metaTitle = null
-                            metaDesc = null
-                            metaFields = emptyList()
-                            // For simplicity, we reload from DB via a helper
-                            // (this is done in the dialog itself)
+                            val (meta, fields) = mainVM.loadMetadata(item.uri.toString())
+                            metaTitle = meta?.title
+                            metaDesc = meta?.description
+                            metaFields = fields
                             showMetadataEditor = true
                         }
                     },
@@ -292,23 +278,17 @@ fun FilesScreen(
                 val sel = selectedItem!!
                 MetadataEditorDialog(
                     item = sel,
-                    existingTitle = titlesMap[sel.uri.toString()],
-                    existingDescription = null,
-                    existingFields = emptyList(),
+                    existingTitle = metaTitle,
+                    existingDescription = metaDesc,
+                    existingFields = metaFields,
                     onSave = { title, desc, fields ->
                         scope.launch {
-                            // Save via a suspend function
-                            // (here we assume a MetadataSaver via ViewModel — see below)
-                            saveMetadataFor(
-                                mainVM = mainVM,
-                                item = sel,
-                                title = title,
-                                description = desc,
-                                fields = fields,
-                            ) {
-                                showMetadataEditor = false
-                                resetSelectionMode()
-                            }
+                            mainVM.saveMetadata(sel.uri.toString(), title, desc, fields)
+                            showMetadataEditor = false
+                            metaTitle = null
+                            metaDesc = null
+                            metaFields = emptyList()
+                            resetSelectionMode()
                         }
                     },
                     onDismiss = { showMetadataEditor = false },
@@ -376,21 +356,5 @@ fun FilesScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun saveMetadataFor(
-    mainVM: MainViewModel,
-    item: DocumentItem,
-    title: String,
-    description: String,
-    fields: List<CustomFieldEntity>,
-    onDone: () -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
-        mainVM.saveMetadata(item.uri.toString(), title, description, fields)
-        onDone()
     }
 }
