@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.OpenWith
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,47 +24,50 @@ fun OptionsBottomSheet(
     onShare: (List<DocumentItem>) -> Unit,
     onDelete: (List<DocumentItem>) -> Unit,
     onRename: (DocumentItem) -> Unit,
+    onEditMetadata: (DocumentItem) -> Unit,
+    onShowInfo: (DocumentItem) -> Unit,
     onMove: (List<DocumentItem>, Boolean) -> Unit,
-    onCompress:(List<DocumentItem>) -> Unit
+    onCompress: (List<DocumentItem>) -> Unit,
+    onNotes: (DocumentItem) -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss
-    ) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column {
             if (items.size == 1) {
-                if (!items[0].isFolder) {
+                val item = items[0]
+                if (!item.isFolder) {
                     OptionsListItem("Open", Icons.Outlined.OpenWith) {
-                        onOpen(items[0])
-                        onDismiss()
+                        onOpen(item); onDismiss()
                     }
                 }
+                OptionsListItem("Edit metadata", Icons.Outlined.Edit) {
+                    onEditMetadata(item); onDismiss()
+                }
+                OptionsListItem("Notes", Icons.Outlined.Info) {
+                    onNotes(item); onDismiss()
+                }
+                OptionsListItem("Info", Icons.Outlined.Info) {
+                    onShowInfo(item); onDismiss()
+                }
                 OptionsListItem("Rename", Icons.Outlined.Edit) {
-                    onRename(items[0])
-                    onDismiss()
+                    onRename(item); onDismiss()
                 }
             }
             if (!items.any { it.isFolder }) {
                 OptionsListItem("Share", Icons.Outlined.Share) {
-                    onShare(items)
-                    onDismiss()
+                    onShare(items); onDismiss()
                 }
             }
-
             OptionsListItem("Move to", Icons.AutoMirrored.Outlined.ArrowForward) {
-                onMove(items, true)
-                onDismiss()
+                onMove(items, true); onDismiss()
             }
             OptionsListItem("Copy to", Icons.Default.ContentCopy) {
-                onMove(items, false)
-                onDismiss()
+                onMove(items, false); onDismiss()
             }
             OptionsListItem("Delete", Icons.Outlined.Delete) {
-                onDelete(items)
-                onDismiss()
+                onDelete(items); onDismiss()
             }
             OptionsListItem("Compress", Icons.Outlined.Compress) {
-                onCompress(items)
-                onDismiss()
+                onCompress(items); onDismiss()
             }
         }
     }
