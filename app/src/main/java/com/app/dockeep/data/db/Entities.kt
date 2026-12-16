@@ -1,0 +1,69 @@
+package com.app.dockeep.data.db
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+enum class FieldType { TEXT, PASSWORD, URL, DATE, NUMBER, MULTILINE }
+
+@Entity(tableName = "file_metadata")
+data class FileMetadataEntity(
+    @PrimaryKey val fileUri: String,
+    val title: String? = null,
+    val description: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+)
+
+@Entity(tableName = "custom_fields")
+data class CustomFieldEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fileUri: String,
+    val label: String,
+    val value: String,
+    val type: FieldType = FieldType.TEXT,
+    val order: Int = 0,
+)
+
+@Entity(tableName = "templates")
+data class TemplateEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+@Entity(tableName = "template_fields")
+data class TemplateFieldEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val templateId: Long,
+    val label: String,
+    val type: FieldType,
+    val defaultValue: String = "",
+    val order: Int = 0,
+)
+
+/**
+ * یادداشت: fileUri == null → مستقل.
+ * اگه isEncrypted == true، محتوای content با master key رمزنگاری‌شده ذخیره شده.
+ */
+@Entity(tableName = "notes")
+data class NoteEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fileUri: String? = null,
+    val title: String = "",
+    val content: String = "",
+    val isEncrypted: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+)
+
+/**
+ * کل رکورد به‌صورت JSON رمزنگاری‌شده در encryptedData ذخیره می‌شه:
+ * { "siteName": "...", "username": "...", "password": "...", "url": "...", "notes": "..." }
+ */
+@Entity(tableName = "password_entries")
+data class PasswordEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val encryptedData: String,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+)
