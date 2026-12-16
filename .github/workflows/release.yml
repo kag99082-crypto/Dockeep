@@ -4,37 +4,68 @@ on:
   push:
     tags:
       - "v*"
-
-  workflow_dispatch:      
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version name (optional)"
+        required: false
+        type: string
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
     steps:
-      - uses: actions/checkout@v3
-      - name: Decode Keystore
-        env:
-          KEYSTORE: ${{ secrets.KEYSTORE }}
-        run: echo $KEYSTORE | base64 -d > app/your_keystore.jks
-      - name: Verify keystore exists
-        run: ls -la app
-      - name: Set up JDK 
-        uses: actions/setup-java@v4 
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          distribution: 'temurin' 
-          java-version: '17'
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Make gradlew executable
         run: chmod +x ./gradlew
-      - name: build prod
-        run: ./gradlew assembleRelease
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERROR: KEYSTORE secret is not set"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > app/your_keystore.jks
+          ls -la app/your_keystore.jks
+
+      - name: Build release APK
         env:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+        run: ./gradlew assembleRelease --stacktrace
 
-      - name: Upload artifact to GitHub Release
+      - name: Verify APK exists
+        run: |
+          ls -la app/build/outputs/apk/release/
+          APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "ERROR: No APK generated"
+            exit 1
+          fi
+          echo "APK: $APK"
+
+      - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/*.apk 
+          files: app/build/outputs/apk/release/*.apk
+          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
