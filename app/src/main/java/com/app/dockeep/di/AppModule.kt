@@ -1,6 +1,13 @@
 package com.app.dockeep.di
 
 import android.content.Context
+import androidx.room.Room
+import com.app.dockeep.data.db.AppDatabase
+import com.app.dockeep.data.db.CustomFieldDao
+import com.app.dockeep.data.db.FileMetadataDao
+import com.app.dockeep.data.db.NoteDao
+import com.app.dockeep.data.db.PasswordEntryDao
+import com.app.dockeep.data.db.TemplateDao
 import com.app.dockeep.data.files.FilesRepository
 import com.app.dockeep.data.files.FilesRepositoryImpl
 import com.app.dockeep.data.preferences.DataStoreRepository
@@ -30,4 +37,25 @@ object AppModule {
         @ApplicationContext app: Context
     ): FilesRepository = FilesRepositoryImpl(app)
 
+    @Singleton
+    @Provides
+    fun provideDatabase(@ApplicationContext app: Context): AppDatabase =
+        Room.databaseBuilder(app, AppDatabase::class.java, "dockeep.db")
+            .fallbackToDestructiveMigration()
+            .build()
+
+    @Provides
+    fun provideFileMetadataDao(db: AppDatabase): FileMetadataDao = db.fileMetadataDao()
+
+    @Provides
+    fun provideCustomFieldDao(db: AppDatabase): CustomFieldDao = db.customFieldDao()
+
+    @Provides
+    fun provideTemplateDao(db: AppDatabase): TemplateDao = db.templateDao()
+
+    @Provides
+    fun provideNoteDao(db: AppDatabase): NoteDao = db.noteDao()
+
+    @Provides
+    fun providePasswordEntryDao(db: AppDatabase): PasswordEntryDao = db.passwordEntryDao()
 }
