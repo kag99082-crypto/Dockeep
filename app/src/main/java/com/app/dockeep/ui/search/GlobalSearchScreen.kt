@@ -101,6 +101,29 @@ fun GlobalSearchScreen(
                                 }
                             }
                         }
+                        if (r.folderMessages.isNotEmpty()) {
+                            item { SectionTitle("Folder messages") }
+                            items(r.folderMessages) { m ->
+                                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text(m.content.ifBlank { "(empty)" },
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            maxLines = 3)
+                                    }
+                                }
+                            }
+                        }
+                        if (r.folderMessageFields.isNotEmpty()) {
+                            item { SectionTitle("Message fields") }
+                            items(r.folderMessageFields) { f ->
+                                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text("${f.label}: ${f.value}",
+                                            style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
+                        }
                         if (r.notes.isNotEmpty()) {
                             item { SectionTitle("Saved Messages") }
                             items(r.notes) { n ->
@@ -116,7 +139,7 @@ fun GlobalSearchScreen(
                             }
                         }
                         if (r.noteFields.isNotEmpty()) {
-                            item { SectionTitle("Message fields") }
+                            item { SectionTitle("Note fields") }
                             items(r.noteFields) { f ->
                                 Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                                     Column(Modifier.padding(12.dp)) {
