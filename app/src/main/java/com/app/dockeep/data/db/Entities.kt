@@ -52,16 +52,34 @@ data class NoteEntity(
     val updatedAt: Long = System.currentTimeMillis(),
 )
 
-/**
- * کادرهای داینامیک داخل هر پیام Saved Messages:
- * - TAG (هشتگ): "#tag"
- * - PASSWORD: رمز
- * - URL, DATE, NUMBER, MULTILINE, TEXT: بقیه
- */
 @Entity(tableName = "note_fields")
 data class NoteFieldEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val noteId: Long,
+    val label: String,
+    val value: String,
+    val type: FieldType = FieldType.TEXT,
+    val order: Int = 0,
+)
+
+/**
+ * پیام داخل پوشه (مثل Saved Messages تلگرام).
+ * attachedFilesJson = JSON array of {uri, name, mimeType, size}
+ */
+@Entity(tableName = "folder_messages")
+data class FolderMessageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val folderUri: String,
+    val content: String = "",
+    val attachedFilesJson: String = "[]",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+)
+
+@Entity(tableName = "folder_message_fields")
+data class FolderMessageFieldEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val messageId: Long,
     val label: String,
     val value: String,
     val type: FieldType = FieldType.TEXT,
