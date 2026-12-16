@@ -5,6 +5,8 @@ import androidx.room.Room
 import com.app.dockeep.data.db.AppDatabase
 import com.app.dockeep.data.db.CustomFieldDao
 import com.app.dockeep.data.db.FileMetadataDao
+import com.app.dockeep.data.db.FolderMessageDao
+import com.app.dockeep.data.db.FolderMessageFieldDao
 import com.app.dockeep.data.db.NoteDao
 import com.app.dockeep.data.db.NoteFieldDao
 import com.app.dockeep.data.db.PasswordEntryDao
@@ -13,6 +15,7 @@ import com.app.dockeep.data.files.FilesRepository
 import com.app.dockeep.data.files.FilesRepositoryImpl
 import com.app.dockeep.data.preferences.DataStoreRepository
 import com.app.dockeep.data.preferences.DataStoreRepositoryImpl
+import com.app.dockeep.data.repository.FolderMessageRepository
 import com.app.dockeep.data.repository.MetadataRepository
 import com.app.dockeep.data.repository.NoteRepository
 import com.app.dockeep.data.repository.PasswordRepository
@@ -48,6 +51,8 @@ object AppModule {
     @Provides fun provideTemplateDao(db: AppDatabase): TemplateDao = db.templateDao()
     @Provides fun provideNoteDao(db: AppDatabase): NoteDao = db.noteDao()
     @Provides fun provideNoteFieldDao(db: AppDatabase): NoteFieldDao = db.noteFieldDao()
+    @Provides fun provideFolderMessageDao(db: AppDatabase): FolderMessageDao = db.folderMessageDao()
+    @Provides fun provideFolderMessageFieldDao(db: AppDatabase): FolderMessageFieldDao = db.folderMessageFieldDao()
     @Provides fun providePasswordEntryDao(db: AppDatabase): PasswordEntryDao = db.passwordEntryDao()
 
     @Singleton @Provides
@@ -58,6 +63,12 @@ object AppModule {
         db: AppDatabase,
         session: SessionManager,
     ): NoteRepository = NoteRepository(db, session)
+
+    @Singleton @Provides
+    fun provideFolderMessageRepository(
+        db: AppDatabase,
+        session: SessionManager,
+    ): FolderMessageRepository = FolderMessageRepository(db, session)
 
     @Singleton @Provides
     fun providePasswordRepository(
