@@ -8,11 +8,19 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.documentfile.provider.DocumentFile
 import com.app.dockeep.model.AppVersion
 import java.text.DecimalFormat
 import java.util.concurrent.TimeUnit
 import kotlin.math.log10
 import kotlin.math.pow
+
+data class PickedFile(
+    val uri: Uri,
+    val name: String,
+    val mimeType: String,
+    val size: Long?,
+)
 
 object Helper {
     fun Context.openDocument(uri: Uri, mimeType: String?) {
@@ -20,9 +28,7 @@ object Helper {
             setDataAndType(uri, mimeType)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        try {
-            startActivity(intent)
-        } catch (_: Exception) {
+        try { startActivity(intent) } catch (_: Exception) {
             Toast.makeText(this, "Can't open document", Toast.LENGTH_SHORT).show()
         }
     }
@@ -38,26 +44,16 @@ object Helper {
         } else {
             val array = arrayListOf<Uri>()
             array.addAll(uris)
-            val clipD  = ClipData(
-                "",
-                mimeTypes.toTypedArray(),
-                ClipData.Item(uris[0])
-            )
-            for (i in 1 until uris.size) {
-                clipD.addItem(ClipData.Item(uris[i]))
-            }
-
+            val clipD = ClipData("", mimeTypes.toTypedArray(), ClipData.Item(uris[0]))
+            for (i in 1 until uris.size) clipD.addItem(ClipData.Item(uris[i]))
             Intent(Intent.ACTION_SEND_MULTIPLE).apply {
                 setType("*/*")
                 putParcelableArrayListExtra(Intent.EXTRA_STREAM, array)
                 putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                clipData = clipData
+                clipData = clipD
             }
         }
-
-        try {
-            startActivity(Intent.createChooser(intent, null))
-        } catch (_: Exception) {
+        try { startActivity(Intent.createChooser(intent, null)) } catch (_: Exception) {
             Toast.makeText(this, "Can't share document", Toast.LENGTH_SHORT).show()
         }
     }
@@ -95,9 +91,7 @@ object Helper {
                 versionName = packageInfo.versionName,
                 versionNumber = PackageInfoCompat.getLongVersionCode(packageInfo),
             )
-        } catch (_: Exception) {
-
-        } as AppVersion?
+        } catch (_: Exception) { null }
     }
 
     fun Context.getAppName(): String = applicationInfo.loadLabel(packageManager).toString()
@@ -109,18 +103,14 @@ object Helper {
         val unitIndex = if (magnitude >= units.size) units.size - 1 else magnitude
         val valueInUnit = bytes / 1000.0.pow(unitIndex.toDouble())
         val decimalFormat = DecimalFormat("#,##0.${"#".repeat(decimalPlaces)}")
-
         return "${decimalFormat.format(valueInUnit)} ${units[unitIndex]}"
     }
 
     fun getTimeAgo(time: Long): String {
         val timestamp = if (time < 1_000_000_000_000L) time * 1000 else time
-
         val now = System.currentTimeMillis()
         if (timestamp > now || timestamp <= 0) return "in the future"
-
         val diff = now - timestamp
-
         return when {
             diff < TimeUnit.MINUTES.toMillis(1) -> "Just now"
             diff < TimeUnit.HOURS.toMillis(1) -> {
@@ -146,4 +136,22 @@ object Helper {
         }
     }
 
+    fun Context.takePersistablePermission(uri: Uri) {
+        try {
+            contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        } catch (_: Exception) { }
+    }
+
+    fun Context.resolvePickedFile(uri: Uri): PickedFile? {
+        val doc = DocumentFile.fromSingleUri(this, uri) ?: return null
+        return PickedFile(
+            uri = uri,
+            name = doc.name ?: "unknown",
+            mimeType = doc.type ?: "application/octet-stream",
+            size = doc.length().takeIf { it > 0 },
+        )
+    }
 }
