@@ -38,6 +38,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import com.app.dockeep.data.db.CustomFieldEntity
+import com.app.dockeep.data.repository.FolderMessageRepository
 import com.app.dockeep.model.DocumentItem
 import com.app.dockeep.ui.MainViewModel
 import com.app.dockeep.ui.components.AppSearchBar
@@ -47,9 +48,10 @@ import com.app.dockeep.ui.components.LoadingDialog
 import com.app.dockeep.ui.components.OptionsBottomSheet
 import com.app.dockeep.ui.components.SortBottomSheet
 import com.app.dockeep.ui.components.TelegramBackground
+import com.app.dockeep.ui.messages.FolderMessageCard
+import com.app.dockeep.ui.messages.FolderMessagesViewModel
+import com.app.dockeep.ui.messages.MessageComposer
 import com.app.dockeep.ui.metadata.MetadataEditorDialog
-import com.app.dockeep.ui.notes.NotesViewModel
-import com.app.dockeep.ui.passwords.PasswordsViewModel
 import com.app.dockeep.ui.screens.files.components.Dialogs
 import com.app.dockeep.ui.screens.files.components.FileListItem
 import com.app.dockeep.ui.screens.files.components.FilesEmptyState
@@ -61,7 +63,9 @@ import com.app.dockeep.utils.Constants.PASSWORDS_ROUTE
 import com.app.dockeep.utils.Constants.SETTINGS_ROUTE
 import com.app.dockeep.utils.Helper.openDocument
 import com.app.dockeep.utils.Helper.openDocumentIntent
+import com.app.dockeep.utils.Helper.resolvePickedFile
 import com.app.dockeep.utils.Helper.shareDocument
+import com.app.dockeep.utils.Helper.takePersistablePermission
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,8 +77,7 @@ fun FilesScreen(
     onNavigate: (uri: String, path: String) -> Unit,
 ) {
     val mainVM: MainViewModel = hiltViewModel(LocalActivity.current as ComponentActivity)
-    val notesVM: NotesViewModel = hiltViewModel(LocalActivity.current as ComponentActivity)
-    val passwordsVM: PasswordsViewModel = hiltViewModel(LocalActivity.current as ComponentActivity)
+    val messagesVM: FolderMessagesViewModel = hiltViewModel(LocalActivity.current as ComponentActivity)
 
     val contentPathLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -101,11 +104,31 @@ fun FilesScreen(
     var metaTitle by remember { mutableStateOf<String?>(null) }
     var metaDesc by remember { mutableStateOf<String?>(null) }
     var metaFields by remember { mutableStateOf<List<CustomFieldEntity>>(emptyList()) }
+    var pendingAttachments by remember { mutableStateOf<List<FolderMessageRepository.AttachedFile>>(emptyList()) }
+    var messageToDelete by remember { mutableStateOf<FolderMessageRepository.MessageWithAttachments?>(null) }
+
+    val attachmentPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        uris.forEach { context.takePersistablePermission(it) }
+        pendingAttachments = pendingAttachments + uris.mapNotNull { u ->
+            context.resolvePickedFile(u)?.let { pf ->
+                FolderMessageRepository.AttachedFile(
+                    uri = pf.uri.toString(),
+                    name = pf.name,
+                    mimeType = pf.mimeType,
+                    size = pf.size,
+                )
+            }
+        }
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsState()
     val filesList by mainVM.filess.collectAsState()
     val titlesMap by mainVM.titlesFlow.collectAsState()
+    val messagesMap by messagesVM.messages.collectAsState()
+    val folderMessages = messagesMap[uri] ?: emptyList()
     val dirList by mainVM.folders
     val loading by mainVM.loading
     var queryString by remember { mutableStateOf("") }
@@ -122,9 +145,10 @@ fun FilesScreen(
         selectedItem?.let { listOf(it) } ?: emptyList()
     }
 
-    LaunchedEffect(key1 = Unit) {
+    LaunchedEffect(key1 = uri) {
         try {
             mainVM.loadFiles(uri)
+            messagesVM.loadForFolder(uri)
             resetSelectionMode()
         } catch (_: Exception) { }
     }
@@ -136,6 +160,26 @@ fun FilesScreen(
     BackHandler(navController.previousBackStackEntry != null || isInSelectionMode) {
         if (isInSelectionMode) resetSelectionMode()
         else navController.popBackStack()
+    }
+
+    if (messageToDelete != null) {
+        val msg = messageToDelete!!
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { messageToDelete = null },
+            title = { androidx.compose.material3.Text("Delete message?") },
+            text = { androidx.compose.material3.Text("This action can not be undone.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    messagesVM.deleteMessage(uri, msg.message.id)
+                    messageToDelete = null
+                }) { androidx.compose.material3.Text("Delete") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { messageToDelete = null }) {
+                    androidx.compose.material3.Text("Cancel")
+                }
+            },
+        )
     }
 
     TelegramBackground {
@@ -151,6 +195,26 @@ fun FilesScreen(
                         onImportFile = { filePathLauncher.launch(openDocumentIntent) },
                         onNewNote = { navController.navigate(NOTES_ROUTE) },
                         onNewPassword = { navController.navigate(PASSWORDS_ROUTE) },
+                    )
+                }
+            },
+            bottomBar = {
+                if (!isInSelectionMode) {
+                    MessageComposer(
+                        pendingAttachments = pendingAttachments,
+                        onPickFiles = { attachmentPickerLauncher.launch(arrayOf("*/*")) },
+                        onRemoveAttachment = { file ->
+                            pendingAttachments = pendingAttachments - file
+                        },
+                        onSend = { text, attachments ->
+                            messagesVM.saveMessage(
+                                folderUri = uri,
+                                content = text,
+                                attachments = attachments,
+                            ) {
+                                pendingAttachments = emptyList()
+                            }
+                        },
                     )
                 }
             },
@@ -186,6 +250,7 @@ fun FilesScreen(
                         }
                     } else if (queryString.isBlank()) {
                         mainVM.loadFiles(uri)
+                        messagesVM.loadForFolder(uri)
                         resetSelectionMode()
                     }
                 }
@@ -318,10 +383,28 @@ fun FilesScreen(
                     )
                 }
                 if (loading) LoadingDialog()
-                if (filesList.isEmpty() && !loading) FilesEmptyState()
+                if (filesList.isEmpty() && folderMessages.isEmpty() && !loading) FilesEmptyState()
 
                 Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        // Messages section
+                        if (folderMessages.isNotEmpty()) {
+                            item { Spacer(Modifier.height(10.dp)) }
+                            items(folderMessages, key = { it.message.id }) { msg ->
+                                FolderMessageCard(
+                                    item = msg,
+                                    onDelete = { messageToDelete = msg },
+                                    onFileClick = { file ->
+                                        context.openDocument(
+                                            android.net.Uri.parse(file.uri),
+                                            file.mimeType,
+                                        )
+                                    },
+                                )
+                            }
+                            item { Spacer(Modifier.height(8.dp)) }
+                        }
+
                         if (isInSelectionMode) {
                             item {
                                 SelectAllCheckbox { isChecked ->
@@ -351,7 +434,7 @@ fun FilesScreen(
                                 },
                             )
                         }
-                        item { Spacer(Modifier.height(50.dp)) }
+                        item { Spacer(Modifier.height(80.dp)) }
                     }
                 }
             }
