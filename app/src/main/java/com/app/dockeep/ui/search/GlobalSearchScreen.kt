@@ -69,7 +69,7 @@ fun GlobalSearchScreen(
                         }
                     }
                 },
-                label = { Text("Search in titles, tags, notes, passwords...") },
+                label = { Text("Search files, notes, messages, passwords...") },
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(16.dp))
@@ -101,19 +101,8 @@ fun GlobalSearchScreen(
                                 }
                             }
                         }
-                        if (r.fields.isNotEmpty()) {
-                            item { SectionTitle("Custom fields") }
-                            items(r.fields) { f ->
-                                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                    Column(Modifier.padding(12.dp)) {
-                                        Text("${f.label}: ${f.value}",
-                                            style = MaterialTheme.typography.bodyMedium)
-                                    }
-                                }
-                            }
-                        }
                         if (r.notes.isNotEmpty()) {
-                            item { SectionTitle("Notes") }
+                            item { SectionTitle("Saved Messages") }
                             items(r.notes) { n ->
                                 Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                                     Column(Modifier.padding(12.dp)) {
@@ -122,6 +111,28 @@ fun GlobalSearchScreen(
                                         Text(n.content,
                                             style = MaterialTheme.typography.bodySmall,
                                             maxLines = 3)
+                                    }
+                                }
+                            }
+                        }
+                        if (r.noteFields.isNotEmpty()) {
+                            item { SectionTitle("Message fields") }
+                            items(r.noteFields) { f ->
+                                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text("${f.label}: ${f.value}",
+                                            style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
+                        }
+                        if (r.fields.isNotEmpty()) {
+                            item { SectionTitle("File fields") }
+                            items(r.fields) { f ->
+                                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text("${f.label}: ${f.value}",
+                                            style = MaterialTheme.typography.bodyMedium)
                                     }
                                 }
                             }
