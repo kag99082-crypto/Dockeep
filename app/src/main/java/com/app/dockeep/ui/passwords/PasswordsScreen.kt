@@ -1,7 +1,6 @@
 package com.app.dockeep.ui.passwords
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,9 +35,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.app.dockeep.data.repository.PasswordRepository
@@ -133,7 +134,7 @@ private fun PasswordCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(item.data.siteName.ifBlank { "Untitled" },
@@ -185,7 +186,7 @@ private fun PasswordEditorDialog(
                 OutlinedTextField(
                     value = password, onValueChange = { password = it },
                     label = { Text("Password") }, modifier = Modifier.fillMaxWidth(),
-                    visualTransformation = if (showPass) androidx.compose.ui.text.input.VisualTransformation.None
+                    visualTransformation = if (showPass) VisualTransformation.None
                                            else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { showPass = !showPass }) {
@@ -226,6 +227,7 @@ private fun ExportDialog(
 
     if (showEncryptPrompt) {
         AlertDialog(
+            onDismissRequest = { showEncryptPrompt = false },
             title = { Text("Encrypt Export") },
             text = {
                 Column {
@@ -249,6 +251,7 @@ private fun ExportDialog(
         )
     } else {
         AlertDialog(
+            onDismissRequest = onDismiss,
             title = { Text("Export Passwords") },
             text = {
                 Column {
