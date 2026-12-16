@@ -2,7 +2,6 @@ package com.app.dockeep.data.repository
 
 import com.app.dockeep.data.db.AppDatabase
 import com.app.dockeep.data.db.CustomFieldEntity
-import com.app.dockeep.data.db.FieldType
 import com.app.dockeep.data.db.FileMetadataEntity
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -45,6 +44,9 @@ class MetadataRepository @Inject constructor(
 
     suspend fun deleteField(id: Long) =
         db.customFieldDao().delete(id)
+
+    suspend fun deleteFieldForFile(uri: String) =
+        db.customFieldDao().deleteForFile(uri)
 
     suspend fun getTitlesFor(uris: List<String>): Map<String, String> {
         if (uris.isEmpty()) return emptyMap()
