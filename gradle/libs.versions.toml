@@ -11,12 +11,12 @@ lifecycleRuntimeKtx = "2.9.3"
 activityCompose = "1.10.1"
 composeBom =  "2025.08.01"
 datastore = "1.1.7"
-ksp = "2.2.0-2.0.2"
+ksp = "2.3.10"
 documentfile = "1.1.0"
 navComp = "2.9.3"
 biometric="1.4.0-alpha02"
 pager = "1.7.2"
-room = "2.6.1"
+room = "2.7.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
