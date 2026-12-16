@@ -5,18 +5,13 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Version name (optional)"
-        required: false
-        type: string
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     permissions:
       contents: write
+      actions: write
 
     steps:
       - name: Checkout source
@@ -34,35 +29,98 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Decode keystore
+      - name: Check or generate keystore
+        id: keystore
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          EXISTING_KEYSTORE: ${{ secrets.KEYSTORE }}
+          EXISTING_STORE_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          EXISTING_KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          EXISTING_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "ERROR: KEYSTORE secret is not set"
-            exit 1
+          set -e
+          GENERATE=false
+
+          if [ -n "$EXISTING_KEYSTORE" ] && [ -n "$EXISTING_STORE_PASS" ]; then
+            echo "✅ Existing secrets found, decoding keystore..."
+            echo "$EXISTING_KEYSTORE" | base64 -d > app/your_keystore.jks
+
+            if keytool -list -keystore app/your_keystore.jks \
+                -storepass "$EXISTING_STORE_PASS" > /dev/null 2>&1; then
+              echo "✅ Keystore password verified"
+              echo "password=$EXISTING_STORE_PASS" >> $GITHUB_OUTPUT
+              echo "key_password=$EXISTING_KEY_PASS" >> $GITHUB_OUTPUT
+              echo "alias=$EXISTING_ALIAS" >> $GITHUB_OUTPUT
+            else
+              echo "❌ Existing keystore broken, generating new..."
+              rm -f app/your_keystore.jks
+              GENERATE=true
+            fi
+          else
+            echo "⚠️ No existing secrets, generating new keystore..."
+            GENERATE=true
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > app/your_keystore.jks
-          ls -la app/your_keystore.jks
+
+          if [ "$GENERATE" = "true" ]; then
+            PASSWORD=$(openssl rand -base64 48 | tr -dc 'a-zA-Z0-9' | head -c 28)
+            ALIAS="dockeep_key"
+
+            keytool -genkeypair -v \
+              -keystore app/your_keystore.jks \
+              -alias "$ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASSWORD" \
+              -keypass "$PASSWORD" \
+              -dname "CN=Dockeep, OU=Mobile, O=Dockeep, L=Tehran, ST=Tehran, C=IR"
+
+            BASE64_CONTENT=$(base64 -w0 app/your_keystore.jks)
+
+            echo "📤 Setting secrets via PAT..."
+            gh secret set KEYSTORE --body "$BASE64_CONTENT" --repo ${{ github.repository }}
+            gh secret set SIGNING_KEY_ALIAS --body "$ALIAS" --repo ${{ github.repository }}
+            gh secret set SIGNING_KEY_PASSWORD --body "$PASSWORD" --repo ${{ github.repository }}
+            gh secret set SIGNING_STORE_PASSWORD --body "$PASSWORD" --repo ${{ github.repository }}
+
+            echo "password=$PASSWORD" >> $GITHUB_OUTPUT
+            echo "key_password=$PASSWORD" >> $GITHUB_OUTPUT
+            echo "alias=$ALIAS" >> $GITHUB_OUTPUT
+            echo "✅ Keystore generated and secrets saved for future runs"
+          fi
 
       - name: Build release APK
         env:
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ steps.keystore.outputs.alias }}
+          SIGNING_KEY_PASSWORD: ${{ steps.keystore.outputs.key_password }}
+          SIGNING_STORE_PASSWORD: ${{ steps.keystore.outputs.password }}
         run: ./gradlew assembleRelease --stacktrace
 
-      - name: Verify APK exists
+      - name: Verify APK
         run: |
-          ls -la app/build/outputs/apk/release/
           APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           if [ -z "$APK" ]; then
-            echo "ERROR: No APK generated"
+            echo "❌ No APK generated"
             exit 1
           fi
-          echo "APK: $APK"
+          ls -la "$APK"
+          echo "✅ APK: $APK"
 
-      - name: Upload to GitHub Release
+      - name: Upload APK as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dockeep-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+      - name: Upload Keystore (backup)
+        if: steps.keystore.outputs.password != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: dockeep-keystore-backup
+          path: app/your_keystore.jks
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: app/build/outputs/apk/release/*.apk
