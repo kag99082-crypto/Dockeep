@@ -1,7 +1,9 @@
 package com.app.dockeep.ui.notes
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,47 +13,46 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.app.dockeep.data.db.FieldType
 import com.app.dockeep.data.db.NoteEntity
+import com.app.dockeep.data.db.NoteFieldEntity
+import com.app.dockeep.utils.Helper.getTimeAgo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotesScreen(
     onGoBack: () -> Unit,
+    onOpenEditor: (Long) -> Unit,
     viewModel: NotesViewModel = hiltViewModel(),
 ) {
     val notes by viewModel.notes.collectAsState()
-    var showEditor by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<NoteEntity?>(null) }
+    val fieldsByNote by viewModel.fieldsByNote.collectAsState()
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Notes") },
+                title = { Text("Saved Messages") },
                 navigationIcon = {
                     IconButton(onClick = onGoBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
@@ -60,108 +61,122 @@ fun NotesScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = {
-                editing = null
-                showEditor = true
-            }) { Icon(Icons.Default.Add, null) }
+            FloatingActionButton(onClick = { onOpenEditor(0L) }) {
+                Icon(Icons.Default.Add, null)
+            }
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)
-        ) {
-            items(notes) { note ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .clickable {
-                            editing = note
-                            showEditor = true
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                note.title.ifBlank { "Untitled" },
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            if (note.content.isNotBlank()) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    note.content,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 2,
-                                )
-                            }
-                        }
-                        IconButton(onClick = { viewModel.delete(note.id) }) {
-                            Icon(Icons.Default.Delete, null)
-                        }
-                    }
+        if (notes.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "No saved messages yet",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Tap + to save your first message",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(notes, key = { it.id }) { note ->
+                    val fields = fieldsByNote[note.id] ?: emptyList()
+                    SavedMessageCard(
+                        note = note,
+                        fields = fields,
+                        onClick = { onOpenEditor(note.id) },
+                    )
                 }
             }
         }
     }
-
-    if (showEditor) {
-        NoteEditorDialog(
-            initial = editing,
-            onSave = { title, content ->
-                viewModel.save(
-                    NoteEntity(
-                        id = editing?.id ?: 0,
-                        fileUri = null,
-                        title = title,
-                        content = content,
-                        isEncrypted = false,
-                        createdAt = editing?.createdAt ?: System.currentTimeMillis(),
-                        updatedAt = System.currentTimeMillis(),
-                    )
-                ) { showEditor = false }
-            },
-            onDismiss = { showEditor = false }
-        )
-    }
 }
 
 @Composable
-private fun NoteEditorDialog(
-    initial: NoteEntity?,
-    onSave: (String, String) -> Unit,
-    onDismiss: () -> Unit,
+private fun SavedMessageCard(
+    note: NoteEntity,
+    fields: List<NoteFieldEntity>,
+    onClick: () -> Unit,
 ) {
-    var title by remember { mutableStateOf(initial?.title ?: "") }
-    var content by remember { mutableStateOf(initial?.content ?: "") }
+    val tags = fields.filter { it.type == FieldType.TAG && it.value.isNotBlank() }
+    val otherFields = fields.filter { it.type != FieldType.TAG && it.label.isNotBlank() }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "New Note" else "Edit Note") },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Title") },
-                    modifier = Modifier.fillMaxWidth(),
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    note.title.ifBlank { "(no title)" },
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = content,
-                    onValueChange = { content = it },
-                    label = { Text("Content") },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 5,
+                Text(
+                    getTimeAgo(note.updatedAt),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(title, content) }) { Text("Save") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
+            if (note.content.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    note.content,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (tags.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    tags.take(5).forEach { tag ->
+                        Text(
+                            "#${tag.value}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .background(
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                                    RoundedCornerShape(6.dp),
+                                )
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+                    if (tags.size > 5) {
+                        Text(
+                            "+${tags.size - 5}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            if (otherFields.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "${otherFields.size} field(s)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }
