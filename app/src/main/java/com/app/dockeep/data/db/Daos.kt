@@ -121,6 +121,45 @@ interface NoteFieldDao {
 }
 
 @Dao
+interface FolderMessageDao {
+    @Query("SELECT * FROM folder_messages WHERE folderUri = :folderUri ORDER BY createdAt DESC")
+    suspend fun getForFolder(folderUri: String): List<FolderMessageEntity>
+
+    @Query("SELECT * FROM folder_messages WHERE id = :id")
+    suspend fun get(id: Long): FolderMessageEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: FolderMessageEntity): Long
+
+    @Query("DELETE FROM folder_messages WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM folder_messages")
+    suspend fun getAll(): List<FolderMessageEntity>
+
+    @Query("SELECT * FROM folder_messages WHERE content LIKE '%' || :q || '%'")
+    suspend fun search(q: String): List<FolderMessageEntity>
+}
+
+@Dao
+interface FolderMessageFieldDao {
+    @Query("SELECT * FROM folder_message_fields WHERE messageId = :messageId ORDER BY `order` ASC")
+    suspend fun getForMessage(messageId: Long): List<FolderMessageFieldEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(entity: FolderMessageFieldEntity): Long
+
+    @Query("DELETE FROM folder_message_fields WHERE messageId = :messageId")
+    suspend fun deleteForMessage(messageId: Long)
+
+    @Query("""
+        SELECT * FROM folder_message_fields
+        WHERE label LIKE '%' || :q || '%' OR value LIKE '%' || :q || '%'
+    """)
+    suspend fun search(q: String): List<FolderMessageFieldEntity>
+}
+
+@Dao
 interface PasswordEntryDao {
     @Query("SELECT * FROM password_entries ORDER BY updatedAt DESC")
     suspend fun getAll(): List<PasswordEntryEntity>
