@@ -34,6 +34,7 @@ import com.app.dockeep.utils.Helper.humanReadableSize
 @Composable
 fun FileListItem(
     item: DocumentItem,
+    customTitle: String? = null,
     onClick: () -> Unit,
     onMoreClick: () -> Unit,
     isSelected: Boolean,
@@ -42,13 +43,14 @@ fun FileListItem(
     removeFromSelected: (DocumentItem) -> Unit,
     onLongClick: () -> Unit
 ) {
+    val displayName = customTitle?.takeIf { it.isNotBlank() } ?: item.name
     ListItem(
-        colors = if(isSelected)  ListItemDefaults.colors(
+        colors = if(isSelected) ListItemDefaults.colors(
             containerColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(0.3f)
         ) else ListItemDefaults.colors(),
         headlineContent = {
             Text(
-                item.name,
+                displayName,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
                 fontSize = TextUnit(16f, TextUnitType.Sp),
@@ -56,54 +58,58 @@ fun FileListItem(
             )
         },
         supportingContent = {
+            val meta = buildString {
+                if (item.isFolder) append("Folder")
+                else {
+                    item.size?.let { append(humanReadableSize(it)) }
+                    item.date?.let {
+                        if (isNotEmpty()) append(" • ")
+                        append(getTimeAgo(it))
+                    }
+                    if (isEmpty()) append("File")
+                }
+                if (customTitle?.isNotBlank() == true) {
+                    append(" • ").append(item.name)
+                }
+            }
             Text(
-                if (item.isFolder) "Folder" else "${humanReadableSize(item.size!!)} • ${getTimeAgo(item.date!!)}",
+                meta,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
                 fontSize = TextUnit(12f, TextUnitType.Sp),
             )
         },
         leadingContent = {
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if(item.isFolder) {
-                        Icon(
-                            Icons.Default.Folder,
-                            contentDescription = null
-                        )
-                    } else {
-                        var ext = item.mimeType.substringAfter("/")
-                        if(ext.length > 5 || ext.isEmpty()) ext = item.name.substringAfterLast(".")
-                        Text(
-                            text = ext,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
-                    }
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center
+            ) {
+                if(item.isFolder) {
+                    Icon(Icons.Default.Folder, contentDescription = null)
+                } else {
+                    var ext = item.mimeType.substringAfter("/")
+                    if(ext.length > 5 || ext.isEmpty()) ext = item.name.substringAfterLast(".")
+                    Text(
+                        text = ext,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
                 }
-
+            }
         },
         trailingContent = {
             if (selectionMode) {
-                if (isSelected) {
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.RadioButtonUnchecked,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.outline,
-                    )
-                }
+                Icon(
+                    imageVector = if (isSelected) Icons.Rounded.CheckCircle
+                                 else Icons.Rounded.RadioButtonUnchecked,
+                    contentDescription = null,
+                    tint = if (isSelected) MaterialTheme.colorScheme.primary
+                          else MaterialTheme.colorScheme.outline,
+                )
             } else {
                 IconButton(onClick = onMoreClick) { Icon(Icons.Default.MoreVert, null) }
             }
@@ -114,25 +120,13 @@ fun FileListItem(
             .combinedClickable(
                 onClick = {
                     if (selectionMode) {
-                        if (isSelected) {
-                            removeFromSelected(item)
-                        } else {
-                            addToSelected(item)
-                        }
-                    } else {
-                        onClick()
-                    }
+                        if (isSelected) removeFromSelected(item) else addToSelected(item)
+                    } else onClick()
                 },
                 onLongClick = {
                     if (selectionMode) {
-                        if (isSelected) {
-                            removeFromSelected(item)
-                        } else {
-                            addToSelected(item)
-                        }
-                    } else {
-                        onLongClick()
-                    }
+                        if (isSelected) removeFromSelected(item) else addToSelected(item)
+                    } else onLongClick()
                 },
             ),
     )
