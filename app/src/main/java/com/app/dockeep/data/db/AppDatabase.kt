@@ -12,9 +12,10 @@ import androidx.room.TypeConverters
         TemplateEntity::class,
         TemplateFieldEntity::class,
         NoteEntity::class,
+        NoteFieldEntity::class,
         PasswordEntryEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -23,6 +24,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun customFieldDao(): CustomFieldDao
     abstract fun templateDao(): TemplateDao
     abstract fun noteDao(): NoteDao
+    abstract fun noteFieldDao(): NoteFieldDao
     abstract fun passwordEntryDao(): PasswordEntryDao
 }
 
