@@ -56,7 +56,7 @@ interface TemplateDao {
     @Query("SELECT * FROM templates ORDER BY name ASC")
     suspend fun getAll(): List<TemplateEntity>
 
-    @Query("SELECT * FROM template_fields WHERE templateId = :id ORDER BY `order` ASC")
+    @Query("SELECT * FROM template_fields WHERE templateId = :templateId ORDER BY `order` ASC")
     suspend fun getFields(templateId: Long): List<TemplateFieldEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -68,8 +68,8 @@ interface TemplateDao {
     @Query("DELETE FROM templates WHERE id = :id")
     suspend fun deleteTemplate(id: Long)
 
-    @Query("DELETE FROM template_fields WHERE templateId = :id")
-    suspend fun deleteFieldsForTemplate(id: Long)
+    @Query("DELETE FROM template_fields WHERE templateId = :templateId")
+    suspend fun deleteFieldsForTemplate(templateId: Long)
 }
 
 @Dao
