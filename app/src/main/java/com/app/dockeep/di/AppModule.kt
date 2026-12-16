@@ -41,7 +41,7 @@ object AppModule {
     @Provides
     fun provideDatabase(@ApplicationContext app: Context): AppDatabase =
         Room.databaseBuilder(app, AppDatabase::class.java, "dockeep.db")
-            .fallbackToDestructiveMigration()
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
     @Provides
