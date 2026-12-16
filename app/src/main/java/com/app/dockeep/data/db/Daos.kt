@@ -92,8 +92,32 @@ interface NoteDao {
     @Query("SELECT * FROM notes")
     suspend fun getAll(): List<NoteEntity>
 
-    @Query("SELECT * FROM notes WHERE title LIKE '%' || :q || '%'")
+    @Query("""
+        SELECT * FROM notes
+        WHERE title LIKE '%' || :q || '%' OR content LIKE '%' || :q || '%'
+    """)
     suspend fun search(q: String): List<NoteEntity>
+}
+
+@Dao
+interface NoteFieldDao {
+    @Query("SELECT * FROM note_fields WHERE noteId = :noteId ORDER BY `order` ASC")
+    suspend fun getForNote(noteId: Long): List<NoteFieldEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(entity: NoteFieldEntity): Long
+
+    @Query("DELETE FROM note_fields WHERE noteId = :noteId")
+    suspend fun deleteForNote(noteId: Long)
+
+    @Query("SELECT * FROM note_fields")
+    suspend fun getAll(): List<NoteFieldEntity>
+
+    @Query("""
+        SELECT * FROM note_fields
+        WHERE label LIKE '%' || :q || '%' OR value LIKE '%' || :q || '%'
+    """)
+    suspend fun search(q: String): List<NoteFieldEntity>
 }
 
 @Dao
