@@ -12,6 +12,12 @@ import com.app.dockeep.data.files.FilesRepository
 import com.app.dockeep.data.files.FilesRepositoryImpl
 import com.app.dockeep.data.preferences.DataStoreRepository
 import com.app.dockeep.data.preferences.DataStoreRepositoryImpl
+import com.app.dockeep.data.repository.MetadataRepository
+import com.app.dockeep.data.repository.NoteRepository
+import com.app.dockeep.data.repository.PasswordRepository
+import com.app.dockeep.data.repository.SearchRepository
+import com.app.dockeep.utils.MasterPasswordManager
+import com.app.dockeep.utils.SessionManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,43 +25,45 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
 
-    @Singleton
-    @Provides
-    fun provideDataStoreRepository(
-        @ApplicationContext app: Context
-    ): DataStoreRepository = DataStoreRepositoryImpl(app)
+    @Singleton @Provides
+    fun provideDataStoreRepository(@ApplicationContext app: Context): DataStoreRepository =
+        DataStoreRepositoryImpl(app)
 
+    @Singleton @Provides
+    fun provideFilesRepository(@ApplicationContext app: Context): FilesRepository =
+        FilesRepositoryImpl(app)
 
-    @Singleton
-    @Provides
-    fun provideFilesRepository(
-        @ApplicationContext app: Context
-    ): FilesRepository = FilesRepositoryImpl(app)
-
-    @Singleton
-    @Provides
+    @Singleton @Provides
     fun provideDatabase(@ApplicationContext app: Context): AppDatabase =
         Room.databaseBuilder(app, AppDatabase::class.java, "dockeep.db")
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
-    @Provides
-    fun provideFileMetadataDao(db: AppDatabase): FileMetadataDao = db.fileMetadataDao()
+    @Provides fun provideFileMetadataDao(db: AppDatabase): FileMetadataDao = db.fileMetadataDao()
+    @Provides fun provideCustomFieldDao(db: AppDatabase): CustomFieldDao = db.customFieldDao()
+    @Provides fun provideTemplateDao(db: AppDatabase): TemplateDao = db.templateDao()
+    @Provides fun provideNoteDao(db: AppDatabase): NoteDao = db.noteDao()
+    @Provides fun providePasswordEntryDao(db: AppDatabase): PasswordEntryDao = db.passwordEntryDao()
 
-    @Provides
-    fun provideCustomFieldDao(db: AppDatabase): CustomFieldDao = db.customFieldDao()
+    @Singleton @Provides
+    fun provideMetadataRepository(db: AppDatabase): MetadataRepository = MetadataRepository(db)
 
-    @Provides
-    fun provideTemplateDao(db: AppDatabase): TemplateDao = db.templateDao()
+    @Singleton @Provides
+    fun provideNoteRepository(db: AppDatabase): NoteRepository = NoteRepository(db)
 
-    @Provides
-    fun provideNoteDao(db: AppDatabase): NoteDao = db.noteDao()
+    @Singleton @Provides
+    fun providePasswordRepository(
+        db: AppDatabase,
+        session: SessionManager,
+    ): PasswordRepository = PasswordRepository(db, session)
 
-    @Provides
-    fun providePasswordEntryDao(db: AppDatabase): PasswordEntryDao = db.passwordEntryDao()
+    @Singleton @Provides
+    fun provideSearchRepository(
+        db: AppDatabase,
+        passwordRepository: PasswordRepository,
+    ): SearchRepository = SearchRepository(db, passwordRepository)
 }
