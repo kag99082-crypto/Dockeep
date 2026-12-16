@@ -6,13 +6,12 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.result.ActivityResult
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
 import com.app.dockeep.data.files.FilesRepository
 import com.app.dockeep.data.preferences.DataStoreRepository
+import com.app.dockeep.data.repository.MetadataRepository
 import com.app.dockeep.model.DocumentItem
 import com.app.dockeep.utils.Constants.CONTENT_PATH_KEY
 import com.app.dockeep.utils.Constants.DELETE_KEY
@@ -35,13 +34,15 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     private val prefRepo: DataStoreRepository,
     private val filesRepo: FilesRepository,
+    private val metadataRepo: MetadataRepository,
     application: Application
 ) : AndroidViewModel(application) {
 
-   // var files by mutableStateOf(listOf<DocumentItem>())
     private val files = MutableStateFlow(listOf<DocumentItem>())
     val filess = files.asStateFlow()
-   // val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
+
+    private val titles = MutableStateFlow<Map<String, String>>(emptyMap())
+    val titlesFlow = titles.asStateFlow()
 
     var folders = mutableStateOf(listOf<Pair<String, Uri>>())
     val loading = mutableStateOf(false)
@@ -59,56 +60,28 @@ class MainViewModel @Inject constructor(
         getDeleteOriginal()
 
         viewModelScope.launch(Dispatchers.IO) {
-            getContentPathUri()?.let { uri ->
-                loadFiles(uri)
-            }
+            getContentPathUri()?.let { uri -> loadFiles(uri) }
         }
     }
 
     suspend fun getContentPathUri(): String? = prefRepo.getString(CONTENT_PATH_KEY)
-
     fun getSortType(): String = runBlocking { prefRepo.getString(SORT_TYPE_KEY) ?: "Name A - Z" }
-
-    fun setSortType(type: String) {
-        viewModelScope.launch {
-            prefRepo.putString(SORT_TYPE_KEY, type)
-        }
-    }
+    fun setSortType(type: String) { viewModelScope.launch { prefRepo.putString(SORT_TYPE_KEY, type) } }
 
     fun getAppTheme() = runBlocking {
-        prefRepo.getString(THEME_KEY)?.let { _theme.value = ThemeMode.valueOf(it) }
-            ?: ThemeMode.AUTO
-    }
-
-    fun setAppTheme(th: ThemeMode) {
-        viewModelScope.launch {
-            _theme.value = th
-            prefRepo.putString(THEME_KEY, th.name)
+        prefRepo.getString(THEME_KEY)?.let {
+            runCatching { ThemeMode.valueOf(it) }.getOrNull()?.let { _theme.value = it }
         }
     }
+    fun setAppTheme(th: ThemeMode) { viewModelScope.launch { _theme.value = th; prefRepo.putString(THEME_KEY, th.name) } }
 
-    fun getFirstStart() =
-        runBlocking { firstStart.value = prefRepo.getBool(FIRST_START_KEY) ?: true }
+    fun getFirstStart() = runBlocking { firstStart.value = prefRepo.getBool(FIRST_START_KEY) ?: true }
+    fun setFirstStart(bool: Boolean) { viewModelScope.launch { prefRepo.putBool(FIRST_START_KEY, bool); firstStart.value = bool } }
 
-    fun setFirstStart(bool: Boolean) {
-        viewModelScope.launch {
-            prefRepo.putBool(FIRST_START_KEY, bool)
-            firstStart.value = bool
-        }
-    }
+    fun getDeleteOriginal() = runBlocking { deleteOriginal.value = prefRepo.getBool(DELETE_KEY) ?: false }
+    fun setDeleteOriginal(bool: Boolean) { viewModelScope.launch { prefRepo.putBool(DELETE_KEY, bool); deleteOriginal.value = bool } }
 
-    fun getDeleteOriginal() =
-        runBlocking { deleteOriginal.value = prefRepo.getBool(DELETE_KEY) ?: false }
-
-    fun setDeleteOriginal(bool: Boolean) {
-        viewModelScope.launch {
-            prefRepo.putBool(DELETE_KEY, bool)
-            deleteOriginal.value = bool
-        }
-    }
-
-    suspend fun rootExists(): Boolean =
-        filesRepo.pathExists(getContentPathUri()?.toUri() ?: Uri.EMPTY)
+    suspend fun rootExists(): Boolean = filesRepo.pathExists(getContentPathUri()?.toUri() ?: Uri.EMPTY)
 
     private suspend fun resolveFolderUri(folderUri: String): Uri {
         val uriString = folderUri.ifBlank { getContentPathUri() ?: "" }
@@ -116,9 +89,7 @@ class MainViewModel @Inject constructor(
     }
 
     private suspend fun setLoading(boolean: Boolean) {
-        withContext(Dispatchers.Main) {
-            loading.value = boolean
-        }
+        withContext(Dispatchers.Main) { loading.value = boolean }
     }
 
     private suspend fun displayMessage(message: String) {
@@ -142,34 +113,27 @@ class MainViewModel @Inject constructor(
 
     suspend fun loadFiles(folderUri: String = "") {
         if (files.value.isEmpty()) setLoading(true)
-
         val folder = resolveFolderUri(folderUri)
-
-        val fileList = withContext(Dispatchers.IO) {
-            filesRepo.listFilesInDirectory(folder)
-        }
-
+        val fileList = withContext(Dispatchers.IO) { filesRepo.listFilesInDirectory(folder) }
         withContext(Dispatchers.Main) {
             files.value = fileList.toList()
-            println("SEARCH ")
             sortFiles(getSortType())
         }
-
         setLoading(false)
 
         val folderList = withContext(Dispatchers.IO) {
             filesRepo.listAllDirectories(getContentPathUri()?.toUri() ?: Uri.EMPTY)
         }
+        withContext(Dispatchers.Main) { folders.value = folderList }
 
-        withContext(Dispatchers.Main) {
-            folders.value = folderList
+        val titlesMap = withContext(Dispatchers.IO) {
+            metadataRepo.getTitlesFor(fileList.map { it.uri.toString() })
         }
+        withContext(Dispatchers.Main) { titles.value = titlesMap }
     }
-
 
     fun loadAndCopyFiles(folderUri: String = "", result: ActivityResult) {
         if (result.resultCode != Activity.RESULT_OK) return
-
         viewModelScope.launch(Dispatchers.IO) {
             setLoading(true)
             val uris = result.data?.extractUris() ?: return@launch
@@ -183,14 +147,9 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             if (query.isNotBlank()) {
                 val result = withContext(Dispatchers.IO) {
-                    filesRepo.searchFiles(
-                        query, getContentPathUri()?.toUri() ?: Uri.EMPTY
-                    )
+                    filesRepo.searchFiles(query, getContentPathUri()?.toUri() ?: Uri.EMPTY)
                 }
-                withContext(Dispatchers.Main) {
-                    files.value = result.toList()
-                }
-
+                withContext(Dispatchers.Main) { files.value = result.toList() }
             } else {
                 loadFiles(parent)
             }
@@ -209,58 +168,38 @@ class MainViewModel @Inject constructor(
     fun deleteFiles(folder: String, uris: List<Uri>) {
         viewModelScope.launch(Dispatchers.IO) {
             setLoading(true)
-            uris.forEach { doc ->
-                filesRepo.deleteDocument(doc)
-            }
+            uris.forEach { doc -> filesRepo.deleteDocument(doc) }
             loadFiles(folder)
             displayMessage("Deleted successfully")
         }
     }
 
-    fun zipFiles(folder: String, uris: List<Uri>, name:String) {
+    fun zipFiles(folder: String, uris: List<Uri>, name: String) {
         viewModelScope.launch(Dispatchers.IO) {
             setLoading(true)
             val root = resolveFolderUri(folder)
-            filesRepo.createArchive(root, "$name.zip",uris)
+            val finalName = if (name.endsWith(".zip")) name else "$name.zip"
+            filesRepo.createArchive(root, finalName, uris)
             loadFiles(folder)
             displayMessage("Archived successfully")
         }
     }
 
     fun sortFiles(type: String) {
-
         setSortType(type)
-
         when (type) {
-            "Name A - Z" -> {
-                files.value =
-                    files.value.sortedWith(compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.name.lowercase() }).toList()
-            }
-
-            "Name Z - A" -> {
-                files.value =
-                    files.value.sortedWith(compareByDescending<DocumentItem> { it.isFolder }.thenByDescending { it.name.lowercase() }).toList()
-            }
-
-            "Largest first" -> {
-                files.value =
-                    files.value.sortedWith(compareByDescending<DocumentItem> { it.isFolder }.thenByDescending { it.size  }).toList()
-            }
-
-            "Smallest first" -> {
-                files.value =
-                    files.value.sortedWith(compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.size  }).toList()
-            }
-
-            "Newest first" -> {
-                files.value =
-                    files.value.sortedWith(compareByDescending<DocumentItem> { it.isFolder }.thenByDescending {  it.date  }).toList()
-            }
-
-            "Oldest first" -> {
-                files.value =
-                    files.value.sortedWith(compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.date }).toList()
-            }
+            "Name A - Z" -> files.value = files.value.sortedWith(
+                compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.name.lowercase() }).toList()
+            "Name Z - A" -> files.value = files.value.sortedWith(
+                compareByDescending<DocumentItem> { it.isFolder }.thenByDescending { it.name.lowercase() }).toList()
+            "Largest first" -> files.value = files.value.sortedWith(
+                compareByDescending<DocumentItem> { it.isFolder }.thenByDescending { it.size }).toList()
+            "Smallest first" -> files.value = files.value.sortedWith(
+                compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.size }).toList()
+            "Newest first" -> files.value = files.value.sortedWith(
+                compareByDescending<DocumentItem> { it.isFolder }.thenByDescending { it.date }).toList()
+            "Oldest first" -> files.value = files.value.sortedWith(
+                compareByDescending<DocumentItem> { it.isFolder }.thenBy { it.date }).toList()
         }
     }
 
@@ -279,20 +218,15 @@ class MainViewModel @Inject constructor(
         remove: Boolean = false,
         src: String = ""
     ) {
-
         viewModelScope.launch(Dispatchers.IO) {
             setLoading(true)
             val folder = resolveFolderUri(folderUri)
-
             filesRepo.copyFilesToFolder(folder, uris)
             if (remove) uris.forEach { filesRepo.deleteDocument(it) }
-
-            val src = resolveFolderUri(src)
-
+            val srcUri = resolveFolderUri(src)
             setLoading(false)
-
             if (load) loadFiles(folderUri)
-            if (remove) loadFiles(src.toString())
+            if (remove) loadFiles(srcUri.toString())
         }
     }
 }
