@@ -1,41 +1,148 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="1024"
     android:viewportHeight="1024">
 
+    <!-- Scale 0.75 to fit inside adaptive icon safe zone -->
     <group
-        android:translateX="-100"
-        android:translateY="-98"
-        android:strokeWidth="7"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeColor="#05BCEB"
-        android:fillColor="#00000000">
+        android:scaleX="0.75"
+        android:scaleY="0.75"
+        android:pivotX="512"
+        android:pivotY="512">
+        <group
+            android:translateX="-100"
+            android:translateY="-98"
+            android:strokeWidth="7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round">
 
-        <!-- Outer orbit -->
-        <path android:pathData="M354 352 A365 365 0 0 1 870 352 A365 365 0 0 1 870 868 A365 365 0 0 1 354 868 A365 365 0 0 1 354 352"/>
+            <!-- Outer orbit -->
+            <path android:pathData="M354 352 A365 365 0 0 1 870 352 A365 365 0 0 1 870 868 A365 365 0 0 1 354 868 A365 365 0 0 1 354 352">
+                <aapt:attr name="android:strokeColor">
+                    <gradient android:type="linear"
+                        android:startX="250" android:startY="260"
+                        android:endX="970" android:endY="960"
+                        android:startColor="#08E6E5"
+                        android:centerColor="#05BCEB"
+                        android:endColor="#2457F4"
+                        android:centerX="0.52"/>
+                </aapt:attr>
+            </path>
 
-        <!-- Inner orbit -->
-        <path android:pathData="M386 384 A320 320 0 0 1 838 384 A320 320 0 0 1 838 836 A320 320 0 0 1 386 836 A320 320 0 0 1 386 384"/>
+            <!-- Inner orbit -->
+            <path android:pathData="M386 384 A320 320 0 0 1 838 384 A320 320 0 0 1 838 836 A320 320 0 0 1 386 836 A320 320 0 0 1 386 384">
+                <aapt:attr name="android:strokeColor">
+                    <gradient android:type="linear"
+                        android:startX="250" android:startY="260"
+                        android:endX="970" android:endY="960"
+                        android:startColor="#08E6E5"
+                        android:centerColor="#05BCEB"
+                        android:endColor="#2457F4"
+                        android:centerX="0.52"/>
+                </aapt:attr>
+            </path>
 
-        <!-- 4 orbit nodes (circles converted to paths) -->
-        <path android:pathData="M332 352 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z" android:fillColor="#080824"/>
-        <path android:pathData="M848 352 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z" android:fillColor="#080824"/>
-        <path android:pathData="M848 868 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z" android:fillColor="#080824"/>
-        <path android:pathData="M332 868 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z" android:fillColor="#080824"/>
+            <!-- Orbit nodes (4) -->
+            <path android:fillColor="#080824" android:pathData="M332 352 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z">
+                <aapt:attr name="android:strokeColor">
+                    <gradient android:type="linear"
+                        android:startX="250" android:startY="260"
+                        android:endX="970" android:endY="960"
+                        android:startColor="#08E6E5"
+                        android:centerColor="#05BCEB"
+                        android:endColor="#2457F4"
+                        android:centerX="0.52"/>
+                </aapt:attr>
+            </path>
+            <path android:fillColor="#080824" android:pathData="M848 352 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z">
+                <aapt:attr name="android:strokeColor">
+                    <gradient android:type="linear"
+                        android:startX="250" android:startY="260"
+                        android:endX="970" android:endY="960"
+                        android:startColor="#08E6E5"
+                        android:centerColor="#05BCEB"
+                        android:endColor="#2457F4"
+                        android:centerX="0.52"/>
+                </aapt:attr>
+            </path>
+            <path android:fillColor="#080824" android:pathData="M848 868 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z">
+                <aapt:attr name="android:strokeColor">
+                    <gradient android:type="linear"
+                        android:startX="250" android:startY="260"
+                        android:endX="970" android:endY="960"
+                        android:startColor="#08E6E5"
+                        android:centerColor="#05BCEB"
+                        android:endColor="#2457F4"
+                        android:centerX="0.52"/>
+                </aapt:attr>
+            </path>
+            <path android:fillColor="#080824" android:pathData="M332 868 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z">
+                <aapt:attr name="android:strokeColor">
+                    <gradient android:type="linear"
+                        android:startX="250" android:startY="260"
+                        android:endX="970" android:endY="960"
+                        android:startColor="#08E6E5"
+                        android:centerColor="#05BCEB"
+                        android:endColor="#2457F4"
+                        android:centerX="0.52"/>
+                </aapt:attr>
+            </path>
 
-        <!-- Folder -->
-        <path android:pathData="M398 526 V454 C398 429 418 409 443 409 H570 C595 409 615 429 617 454 L617 455 H681 M398 526 H612 M398 526 C382 526 369 539 369 555 V735 C369 760 389 780 414 780 H612"/>
+            <!-- Folder (3 paths combined) -->
+            <path android:pathData="M398 526 V454 C398 429 418 409 443 409 H570 C595 409 615 429 617 454 L617 455 H681 M398 526 H612 M398 526 C382 526 369 539 369 555 V735 C369 760 389 780 414 780 H612">
+                <aapt:attr name="android:strokeColor">
+                    <gradient android:type="linear"
+                        android:startX="250" android:startY="260"
+                        android:endX="970" android:endY="960"
+                        android:startColor="#08E6E5"
+                        android:centerColor="#05BCEB"
+                        android:endColor="#2457F4"
+                        android:centerX="0.52"/>
+                </aapt:attr>
+            </path>
 
-        <!-- Padlock shackle -->
-        <path android:pathData="M651 620 V550 C651 504 687 468 733 468 C779 468 815 504 815 550 V596 M683 620 V552 C683 524 705 501 733 501 C761 501 783 524 783 552 V596"/>
+            <!-- Padlock shackle -->
+            <path android:pathData="M651 620 V550 C651 504 687 468 733 468 C779 468 815 504 815 550 V596 M683 620 V552 C683 524 705 501 733 501 C761 501 783 524 783 552 V596">
+                <aapt:attr name="android:strokeColor">
+                    <gradient android:type="linear"
+                        android:startX="250" android:startY="260"
+                        android:endX="970" android:endY="960"
+                        android:startColor="#08E6E5"
+                        android:centerColor="#05BCEB"
+                        android:endColor="#2457F4"
+                        android:centerX="0.52"/>
+                </aapt:attr>
+            </path>
 
-        <!-- Padlock body -->
-        <path android:pathData="M637 620 H829 C843 620 854 631 854 645 V772 C854 786 843 798 829 798 H637 C623 798 612 786 612 772 V645 C612 631 623 620 637 620 Z"/>
+            <!-- Padlock body -->
+            <path android:pathData="M637 620 H829 C843 620 854 631 854 645 V772 C854 786 843 798 829 798 H637 C623 798 612 786 612 772 V645 C612 631 623 620 637 620 Z">
+                <aapt:attr name="android:strokeColor">
+                    <gradient android:type="linear"
+                        android:startX="250" android:startY="260"
+                        android:endX="970" android:endY="960"
+                        android:startColor="#08E6E5"
+                        android:centerColor="#05BCEB"
+                        android:endColor="#2457F4"
+                        android:centerX="0.52"/>
+                </aapt:attr>
+            </path>
 
-        <!-- Check mark -->
-        <path android:pathData="M691 704 L724 738 L778 683"/>
+            <!-- Check mark -->
+            <path android:pathData="M691 704 L724 738 L778 683">
+                <aapt:attr name="android:strokeColor">
+                    <gradient android:type="linear"
+                        android:startX="250" android:startY="260"
+                        android:endX="970" android:endY="960"
+                        android:startColor="#08E6E5"
+                        android:centerColor="#05BCEB"
+                        android:endColor="#2457F4"
+                        android:centerX="0.52"/>
+                </aapt:attr>
+            </path>
+
+        </group>
     </group>
 </vector>
