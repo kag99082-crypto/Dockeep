@@ -152,6 +152,9 @@ interface FolderMessageFieldDao {
     @Query("DELETE FROM folder_message_fields WHERE messageId = :messageId")
     suspend fun deleteForMessage(messageId: Long)
 
+    @Query("SELECT * FROM folder_message_fields")
+    suspend fun getAll(): List<FolderMessageFieldEntity>
+
     @Query("""
         SELECT * FROM folder_message_fields
         WHERE label LIKE '%' || :q || '%' OR value LIKE '%' || :q || '%'
