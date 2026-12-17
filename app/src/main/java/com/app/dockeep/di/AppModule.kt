@@ -15,6 +15,7 @@ import com.app.dockeep.data.files.FilesRepository
 import com.app.dockeep.data.files.FilesRepositoryImpl
 import com.app.dockeep.data.preferences.DataStoreRepository
 import com.app.dockeep.data.preferences.DataStoreRepositoryImpl
+import com.app.dockeep.data.repository.BackupRepository
 import com.app.dockeep.data.repository.FolderMessageRepository
 import com.app.dockeep.data.repository.MetadataRepository
 import com.app.dockeep.data.repository.NoteRepository
