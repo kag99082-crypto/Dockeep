@@ -12,6 +12,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.text.font.FontWeight
 import com.app.dockeep.model.DocumentItem
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -19,40 +20,31 @@ import com.app.dockeep.model.DocumentItem
 fun SelectionTopBar(
     selectedItems: SnapshotStateList<DocumentItem>,
     resetSelectionMode: () -> Unit,
-    openOptionsClick: ()->Unit
+    openOptionsClick: () -> Unit
 ) {
     TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
         title = {
             Text(
                 text = "${selectedItems.size} selected",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    color = MaterialTheme.colorScheme.onBackground,
-                ),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
             )
         },
         navigationIcon = {
-            IconButton(
-                onClick = resetSelectionMode,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onBackground,
-                )
+            IconButton(onClick = resetSelectionMode) {
+                Icon(Icons.Default.Close, contentDescription = "Close selection")
             }
         },
         actions = {
-            IconButton(
-                onClick = openOptionsClick,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.MoreVert,
-                    contentDescription = null,
-                )
+            IconButton(onClick = openOptionsClick) {
+                Icon(Icons.Default.MoreVert, contentDescription = "Options")
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-        ),
     )
 }
