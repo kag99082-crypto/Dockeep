@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -67,6 +68,7 @@ import com.app.dockeep.utils.Helper.openDocumentIntent
 import com.app.dockeep.utils.Helper.resolvePickedFile
 import com.app.dockeep.utils.Helper.shareDocument
 import com.app.dockeep.utils.Helper.takePersistablePermission
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,7 +109,13 @@ fun FilesScreen(
     var metaFields by remember { mutableStateOf<List<CustomFieldEntity>>(emptyList()) }
     var pendingAttachments by remember { mutableStateOf<List<FolderMessageRepository.AttachedFile>>(emptyList()) }
     var messageToDelete by remember { mutableStateOf<FolderMessageRepository.MessageWithAttachments?>(null) }
-    var isRoot by remember { mutableStateOf(false) }
+
+    // NEW: root / search state
+    var isRoot by remember(uri) { mutableStateOf(uri.isBlank()) }
+    var searchMode by remember(uri) { mutableStateOf(uri.isBlank()) }
+    var messageSent by remember { mutableStateOf(false) }
+
+    val lazyListState = rememberLazyListState()
 
     val attachmentPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -147,10 +155,12 @@ fun FilesScreen(
         selectedItem?.let { listOf(it) } ?: emptyList()
     }
 
-    // تشخیص روت
+    // Determine root + search mode
     LaunchedEffect(uri) {
         val contentUri = mainVM.getContentPathUri()
-        isRoot = uri.isBlank() || contentUri.isNullOrBlank() || contentUri == uri
+        val root = uri.isBlank() || contentUri.isNullOrBlank() || contentUri == uri
+        isRoot = root
+        searchMode = root
     }
 
     LaunchedEffect(key1 = uri) {
@@ -161,13 +171,36 @@ fun FilesScreen(
         } catch (_: Exception) { }
     }
 
+    // Auto-scroll to newest message when user sends a message
+    LaunchedEffect(messageSent, folderMessages.size) {
+        if (messageSent && folderMessages.isNotEmpty()) {
+            delay(200)
+            try {
+                val count = lazyListState.layoutInfo.totalItemsCount
+                if (count > 0) {
+                    lazyListState.animateScrollToItem(count - 1)
+                }
+            } catch (_: Exception) { }
+            messageSent = false
+        }
+    }
+
     LaunchedEffect(key1 = isInSelectionMode, key2 = selectedItems.size) {
         if (isInSelectionMode && selectedItems.isEmpty()) isInSelectionMode = false
     }
 
-    BackHandler(navController.previousBackStackEntry != null || isInSelectionMode) {
-        if (isInSelectionMode) resetSelectionMode()
-        else navController.popBackStack()
+    BackHandler(
+        enabled = navController.previousBackStackEntry != null || isInSelectionMode || (searchMode && !isRoot)
+    ) {
+        when {
+            searchMode && !isRoot -> {
+                searchMode = false
+                queryString = ""
+                scope.launch { mainVM.searchFiles("", uri) }
+            }
+            isInSelectionMode -> resetSelectionMode()
+            else -> navController.popBackStack()
+        }
     }
 
     if (messageToDelete != null) {
@@ -195,7 +228,7 @@ fun FilesScreen(
             containerColor = if (isRoot) MaterialTheme.colorScheme.background else Color.Transparent,
             modifier = Modifier.nestedScroll(scrollBehaviour.nestedScrollConnection),
             floatingActionButton = {
-                if (!isInSelectionMode) {
+                if (!isInSelectionMode && isRoot) {
                     FabMenu(
                         expanded = showFabMenu,
                         onExpandedChange = { showFabMenu = it },
@@ -215,6 +248,7 @@ fun FilesScreen(
                             pendingAttachments = pendingAttachments - file
                         },
                         onSend = { text, attachments ->
+                            messageSent = true
                             messagesVM.saveMessage(
                                 folderUri = uri,
                                 content = text,
@@ -240,11 +274,13 @@ fun FilesScreen(
                     FilesTopBar(
                         title = path.ifBlank { "Dockeep" },
                         displayBackIcon = navController.previousBackStackEntry != null,
+                        isRoot = isRoot,
                         scrollBehaviour = scrollBehaviour,
                         onCreateFolder = { showCreateFolderDialog = true },
                         onNavigateSettings = { navController.navigate(SETTINGS_ROUTE) },
                         onGoBack = { navController.popBackStack() },
                         onSort = { showSortSheet = true },
+                        onSearch = { searchMode = true },
                     )
                 }
             },
@@ -381,7 +417,8 @@ fun FilesScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                if (!isInSelectionMode) {
+                // Search bar only in root OR when searchMode is active
+                if (!isInSelectionMode && (isRoot || searchMode)) {
                     AppSearchBar(
                         onSearch = {
                             queryString = it
@@ -394,24 +431,11 @@ fun FilesScreen(
                 if (filesList.isEmpty() && folderMessages.isEmpty() && !loading) FilesEmptyState()
 
                 Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) {
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        if (folderMessages.isNotEmpty()) {
-                            item { Spacer(Modifier.height(10.dp)) }
-                            items(folderMessages, key = { it.message.id }) { msg ->
-                                FolderMessageCard(
-                                    item = msg,
-                                    onDelete = { messageToDelete = msg },
-                                    onFileClick = { file ->
-                                        context.openDocument(
-                                            android.net.Uri.parse(file.uri),
-                                            file.mimeType,
-                                        )
-                                    },
-                                )
-                            }
-                            item { Spacer(Modifier.height(8.dp)) }
-                        }
-
+                    LazyColumn(
+                        state = lazyListState,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        // ===== Files first (top) =====
                         if (isInSelectionMode) {
                             item {
                                 SelectAllCheckbox { isChecked ->
@@ -441,6 +465,27 @@ fun FilesScreen(
                                 },
                             )
                         }
+                        item { Spacer(Modifier.height(10.dp)) }
+
+                        // ===== Messages below (newest at bottom, ASC order) =====
+                        if (folderMessages.isNotEmpty()) {
+                            item { Spacer(Modifier.height(8.dp)) }
+                            items(folderMessages, key = { it.message.id }) { msg ->
+                                FolderMessageCard(
+                                    item = msg,
+                                    onDelete = { messageToDelete = msg },
+                                    onFileClick = { file ->
+                                        context.openDocument(
+                                            android.net.Uri.parse(file.uri),
+                                            file.mimeType,
+                                        )
+                                    },
+                                )
+                            }
+                            item { Spacer(Modifier.height(8.dp)) }
+                        }
+
+                        // Bottom spacer (for composer visibility)
                         item {
                             Spacer(Modifier.height(if (isRoot) 80.dp else 100.dp))
                         }
