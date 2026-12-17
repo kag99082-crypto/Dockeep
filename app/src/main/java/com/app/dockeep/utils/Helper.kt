@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.documentfile.provider.DocumentFile
@@ -153,5 +154,35 @@ object Helper {
             mimeType = doc.type ?: "application/octet-stream",
             size = doc.length().takeIf { it > 0 },
         )
+    }
+
+    /**
+     * فرمت فایل به‌صورت خوانا برای نمایش:
+     * application/pdf → PDF
+     * image/jpeg → JPG
+     * video/mp4 → MP4
+     */
+    fun formatFromMime(mimeType: String?, fileName: String): String {
+        val mime = mimeType ?: ""
+        return when {
+            mime == "application/pdf" -> "PDF"
+            mime.startsWith("image/") -> mime.substringAfter("/").uppercase().take(4)
+            mime.startsWith("video/") -> mime.substringAfter("/").uppercase().take(4)
+            mime.startsWith("audio/") -> mime.substringAfter("/").uppercase().take(4)
+            mime.startsWith("text/") -> "TXT"
+            mime == "application/zip" -> "ZIP"
+            mime == "application/json" -> "JSON"
+            fileName.contains('.') -> {
+                val ext = fileName.substringAfterLast(".").uppercase()
+                ext.take(5)
+            }
+            else -> "FILE"
+        }
+    }
+
+    fun guessMimeTypeFromName(fileName: String): String {
+        val ext = fileName.substringAfterLast(".", "").lowercase()
+        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+            ?: "application/octet-stream"
     }
 }
