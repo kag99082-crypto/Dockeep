@@ -1,47 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <title>Dockeep secure folder icon</title>
-  <desc>Folder and checked padlock surrounded by two smooth concentric orbital rings with four circular nodes.</desc>
-  <defs>
-    <linearGradient id="orbit" x1="250" y1="260" x2="970" y2="960" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#08E6E5"/>
-      <stop offset="0.52" stop-color="#05BCEB"/>
-      <stop offset="1" stop-color="#2457F4"/>
-    </linearGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="#080824"/>
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
 
-  <g transform="translate(-100 -98)" fill="none" stroke="url(#orbit)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Outer orbit: four evenly balanced circular arcs -->
-    <path d="M354 352 A365 365 0 0 1 870 352"/>
-    <path d="M870 352 A365 365 0 0 1 870 868"/>
-    <path d="M870 868 A365 365 0 0 1 354 868"/>
-    <path d="M354 868 A365 365 0 0 1 354 352"/>
+    <group
+        android:translateX="-100"
+        android:translateY="-98"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeColor="#05BCEB"
+        android:fillColor="#00000000">
 
-    <!-- Inner orbit: concentric arcs, kept clear of the central symbol -->
-    <path d="M386 384 A320 320 0 0 1 838 384"/>
-    <path d="M838 384 A320 320 0 0 1 838 836"/>
-    <path d="M838 836 A320 320 0 0 1 386 836"/>
-    <path d="M386 836 A320 320 0 0 1 386 384"/>
+        <!-- Outer orbit -->
+        <path android:pathData="M354 352 A365 365 0 0 1 870 352 A365 365 0 0 1 870 868 A365 365 0 0 1 354 868 A365 365 0 0 1 354 352"/>
 
-    <!-- Four small orbit nodes -->
-    <circle cx="354" cy="352" r="22" fill="#080824"/>
-    <circle cx="870" cy="352" r="22" fill="#080824"/>
-    <circle cx="870" cy="868" r="22" fill="#080824"/>
-    <circle cx="354" cy="868" r="22" fill="#080824"/>
+        <!-- Inner orbit -->
+        <path android:pathData="M386 384 A320 320 0 0 1 838 384 A320 320 0 0 1 838 836 A320 320 0 0 1 386 836 A320 320 0 0 1 386 384"/>
 
-    <!-- Folder -->
-    <path d="M398 526 V454 C398 429 418 409 443 409 H570 C595 409 615 429 617 454 L617 455 H681"/>
-    <path d="M398 526 H612"/>
-    <path d="M398 526 C382 526 369 539 369 555 V735 C369 760 389 780 414 780 H612"/>
+        <!-- 4 orbit nodes (circles converted to paths) -->
+        <path android:pathData="M332 352 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z" android:fillColor="#080824"/>
+        <path android:pathData="M848 352 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z" android:fillColor="#080824"/>
+        <path android:pathData="M848 868 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z" android:fillColor="#080824"/>
+        <path android:pathData="M332 868 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z" android:fillColor="#080824"/>
 
-    <!-- Padlock shackle -->
-    <path d="M651 620 V550 C651 504 687 468 733 468 C779 468 815 504 815 550 V596"/>
-    <path d="M683 620 V552 C683 524 705 501 733 501 C761 501 783 524 783 552 V596"/>
+        <!-- Folder -->
+        <path android:pathData="M398 526 V454 C398 429 418 409 443 409 H570 C595 409 615 429 617 454 L617 455 H681 M398 526 H612 M398 526 C382 526 369 539 369 555 V735 C369 760 389 780 414 780 H612"/>
 
-    <!-- Padlock body -->
-    <path d="M637 620 H829 C843 620 854 631 854 645 V772 C854 786 843 798 829 798 H637 C623 798 612 786 612 772 V645 C612 631 623 620 637 620 Z"/>
+        <!-- Padlock shackle -->
+        <path android:pathData="M651 620 V550 C651 504 687 468 733 468 C779 468 815 504 815 550 V596 M683 620 V552 C683 524 705 501 733 501 C761 501 783 524 783 552 V596"/>
 
-    <!-- Check mark -->
-    <path d="M691 704 L724 738 L778 683"/>
-  </g>
-</svg>
+        <!-- Padlock body -->
+        <path android:pathData="M637 620 H829 C843 620 854 631 854 645 V772 C854 786 843 798 829 798 H637 C623 798 612 786 612 772 V645 C612 631 623 620 637 620 Z"/>
+
+        <!-- Check mark -->
+        <path android:pathData="M691 704 L724 738 L778 683"/>
+    </group>
+</vector>
