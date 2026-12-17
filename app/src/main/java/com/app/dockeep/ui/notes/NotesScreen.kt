@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.app.dockeep.data.db.FieldType
 import com.app.dockeep.data.db.NoteEntity
@@ -116,7 +117,7 @@ private fun SavedMessageCard(
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -136,11 +137,13 @@ private fun SavedMessageCard(
                 )
             }
             if (note.content.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
                     note.content,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 3,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontSize = 18.sp,
+                    lineHeight = 26.sp,
+                    maxLines = 5,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -150,20 +153,20 @@ private fun SavedMessageCard(
                     tags.take(5).forEach { tag ->
                         Text(
                             "#${tag.value}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .background(
                                     MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
                                     RoundedCornerShape(6.dp),
                                 )
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }
                     if (tags.size > 5) {
                         Text(
                             "+${tags.size - 5}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
