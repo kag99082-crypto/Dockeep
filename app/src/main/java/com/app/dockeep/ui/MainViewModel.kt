@@ -14,6 +14,7 @@ import com.app.dockeep.data.db.CustomFieldEntity
 import com.app.dockeep.data.db.FileMetadataEntity
 import com.app.dockeep.data.files.FilesRepository
 import com.app.dockeep.data.preferences.DataStoreRepository
+import com.app.dockeep.data.repository.BackupRepository
 import com.app.dockeep.data.repository.MetadataRepository
 import com.app.dockeep.model.DocumentItem
 import com.app.dockeep.utils.Constants.CONTENT_PATH_KEY
@@ -38,6 +39,7 @@ class MainViewModel @Inject constructor(
     private val prefRepo: DataStoreRepository,
     private val filesRepo: FilesRepository,
     private val metadataRepo: MetadataRepository,
+    private val backupRepo: BackupRepository,
     application: Application
 ) : AndroidViewModel(application) {
 
@@ -291,5 +293,43 @@ class MainViewModel @Inject constructor(
         val fileUris = files.value.map { it.uri.toString() }
         val updatedTitles = withContext(Dispatchers.IO) { metadataRepo.getTitlesFor(fileUris) }
         withContext(Dispatchers.Main) { titles.value = updatedTitles }
+    }
+
+    // ==== Backup / Restore ====
+
+    fun exportBackup(outputUri: Uri, onResult: (Boolean, String) -> Unit) {
+        viewModelScope.launch {
+            val rootUri = getContentPathUri()?.toUri()
+            if (rootUri == null) {
+                onResult(false, "Save location not set")
+                return@launch
+            }
+            setLoading(true)
+            val result = backupRepo.exportTo(outputUri, rootUri)
+            setLoading(false)
+            result.fold(
+                onSuccess = { count -> onResult(true, "Backed up $count files") },
+                onFailure = { e -> onResult(false, "Backup failed: ${e.message}") }
+            )
+        }
+    }
+
+    fun importBackup(inputUri: Uri, onResult: (Boolean, String) -> Unit) {
+        viewModelScope.launch {
+            val rootUri = getContentPathUri()?.toUri()
+            if (rootUri == null) {
+                onResult(false, "Save location not set")
+                return@launch
+            }
+            setLoading(true)
+            val result = backupRepo.importFrom(inputUri, rootUri)
+            setLoading(false)
+            result.fold(
+                onSuccess = { count ->
+                    onResult(true, "Restored $count files. Unlock with your old password.")
+                },
+                onFailure = { e -> onResult(false, "Restore failed: ${e.message}") }
+            )
+        }
     }
 }
