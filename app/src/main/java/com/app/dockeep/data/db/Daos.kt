@@ -122,7 +122,8 @@ interface NoteFieldDao {
 
 @Dao
 interface FolderMessageDao {
-    @Query("SELECT * FROM folder_messages WHERE folderUri = :folderUri ORDER BY createdAt DESC")
+    // ASC: oldest first, newest last (newest at bottom)
+    @Query("SELECT * FROM folder_messages WHERE folderUri = :folderUri ORDER BY createdAt ASC")
     suspend fun getForFolder(folderUri: String): List<FolderMessageEntity>
 
     @Query("SELECT * FROM folder_messages WHERE id = :id")
