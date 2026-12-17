@@ -8,57 +8,55 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
-import com.app.dockeep.ui.components.AppSearchBar
+import androidx.compose.ui.text.font.FontWeight
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FilesTopBar(title: String, displayBackIcon: Boolean, scrollBehaviour: TopAppBarScrollBehavior, onCreateFolder:()->Unit, onGoBack: () -> Unit, onNavigateSettings:()->Unit, onSort:()->Unit) {
-
+fun FilesTopBar(
+    title: String,
+    displayBackIcon: Boolean,
+    scrollBehaviour: TopAppBarScrollBehavior,
+    onCreateFolder: () -> Unit,
+    onGoBack: () -> Unit,
+    onNavigateSettings: () -> Unit,
+    onSort: () -> Unit,
+) {
     TopAppBar(
         scrollBehavior = scrollBehaviour,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+        ),
         title = {
-            Text(title)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
         },
         actions = {
-            IconButton(
-                onClick = onCreateFolder
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.CreateNewFolder, contentDescription = null
-                )
+            IconButton(onClick = onCreateFolder) {
+                Icon(Icons.Outlined.CreateNewFolder, contentDescription = "New folder")
             }
-
-            IconButton(
-                onClick = {
-                    onNavigateSettings()
-                },
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Settings, contentDescription = null
-                )
+            IconButton(onClick = onSort) {
+                Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = "Sort")
             }
-
-            IconButton(
-                onClick = {
-                    onSort()
-                },
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.Sort, contentDescription = null
-                )
+            IconButton(onClick = onNavigateSettings) {
+                Icon(Icons.Outlined.Settings, contentDescription = "Settings")
             }
         },
         navigationIcon = {
             if (displayBackIcon) {
                 IconButton(onClick = onGoBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null
-                    )
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
             }
         },
