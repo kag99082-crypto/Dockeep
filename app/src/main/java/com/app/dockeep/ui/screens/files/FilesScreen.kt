@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -106,6 +107,7 @@ fun FilesScreen(
     var metaFields by remember { mutableStateOf<List<CustomFieldEntity>>(emptyList()) }
     var pendingAttachments by remember { mutableStateOf<List<FolderMessageRepository.AttachedFile>>(emptyList()) }
     var messageToDelete by remember { mutableStateOf<FolderMessageRepository.MessageWithAttachments?>(null) }
+    var isRoot by remember { mutableStateOf(false) }
 
     val attachmentPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -145,6 +147,12 @@ fun FilesScreen(
         selectedItem?.let { listOf(it) } ?: emptyList()
     }
 
+    // تشخیص روت
+    LaunchedEffect(uri) {
+        val contentUri = mainVM.getContentPathUri()
+        isRoot = uri.isBlank() || contentUri.isNullOrBlank() || contentUri == uri
+    }
+
     LaunchedEffect(key1 = uri) {
         try {
             mainVM.loadFiles(uri)
@@ -182,9 +190,9 @@ fun FilesScreen(
         )
     }
 
-    TelegramBackground {
+    val scaffoldContent: @Composable () -> Unit = {
         Scaffold(
-            containerColor = Color.Transparent,
+            containerColor = if (isRoot) MaterialTheme.colorScheme.background else Color.Transparent,
             modifier = Modifier.nestedScroll(scrollBehaviour.nestedScrollConnection),
             floatingActionButton = {
                 if (!isInSelectionMode) {
@@ -199,7 +207,7 @@ fun FilesScreen(
                 }
             },
             bottomBar = {
-                if (!isInSelectionMode) {
+                if (!isInSelectionMode && !isRoot) {
                     MessageComposer(
                         pendingAttachments = pendingAttachments,
                         onPickFiles = { attachmentPickerLauncher.launch(arrayOf("*/*")) },
@@ -387,7 +395,6 @@ fun FilesScreen(
 
                 Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        // Messages section
                         if (folderMessages.isNotEmpty()) {
                             item { Spacer(Modifier.height(10.dp)) }
                             items(folderMessages, key = { it.message.id }) { msg ->
@@ -434,10 +441,18 @@ fun FilesScreen(
                                 },
                             )
                         }
-                        item { Spacer(Modifier.height(80.dp)) }
+                        item {
+                            Spacer(Modifier.height(if (isRoot) 80.dp else 100.dp))
+                        }
                     }
                 }
             }
         }
+    }
+
+    if (isRoot) {
+        scaffoldContent()
+    } else {
+        TelegramBackground { scaffoldContent() }
     }
 }
