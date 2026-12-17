@@ -5,12 +5,6 @@ import com.app.dockeep.data.preferences.DataStoreRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * مدیریت Master Password:
- * - بار اول: پسورد جدید ست می‌شود، salt تولید و verifier رمزنگاری‌شده ذخیره می‌شود.
- * - بارهای بعد: کاربر پسورد را وارد می‌کند، verifier decrypt می‌شود و مقایسه می‌شود.
- *   در صورت صحت، کلید در SessionManager قرار می‌گیرد تا بقیه اپ بتوانند decrypt کنند.
- */
 @Singleton
 class MasterPasswordManager @Inject constructor(
     private val prefs: DataStoreRepository,
@@ -23,6 +17,11 @@ class MasterPasswordManager @Inject constructor(
         private const val KEY_SET = "MP_SET"
         private const val VERIFIER_TEXT = "DOCKEEP::MASTER::VERIFIER::V1"
     }
+
+    data class MasterPasswordInfo(
+        val salt: String,
+        val verifier: String,
+    )
 
     suspend fun isMasterPasswordSet(): Boolean =
         prefs.getBool(KEY_SET) ?: false
@@ -43,9 +42,7 @@ class MasterPasswordManager @Inject constructor(
         val verifier = prefs.getString(KEY_VERIFIER) ?: return false
         val salt = try {
             Base64.decode(saltB64, Base64.NO_WRAP)
-        } catch (_: Exception) {
-            return false
-        }
+        } catch (_: Exception) { return false }
 
         val key = CryptoManager.deriveKey(password, salt)
         return try {
@@ -53,17 +50,30 @@ class MasterPasswordManager @Inject constructor(
             if (decrypted == VERIFIER_TEXT) {
                 session.setKey(key)
                 true
-            } else {
-                false
-            }
-        } catch (_: Exception) {
-            false
-        }
+            } else false
+        } catch (_: Exception) { false }
     }
 
     fun lock() = session.lock()
-
     fun isUnlocked(): Boolean = session.isUnlocked()
-
     fun getKey() = session.getKey()
+
+    // ==== Backup helpers ====
+
+    suspend fun exportMasterPasswordInfo(): MasterPasswordInfo? {
+        val salt = prefs.getString(KEY_SALT) ?: return null
+        val verifier = prefs.getString(KEY_VERIFIER) ?: return null
+        return MasterPasswordInfo(salt, verifier)
+    }
+
+    /**
+     * بعد از restore، کاربر باید با پسورد OLD (همونی که موقع backup داشته) آنلاک کنه.
+     * session فعلی lock می‌شه تا کاربر مجبور بشه وارد کنه.
+     */
+    suspend fun restoreMasterPasswordInfo(info: MasterPasswordInfo) {
+        prefs.putString(KEY_SALT, info.salt)
+        prefs.putString(KEY_VERIFIER, info.verifier)
+        prefs.putBool(KEY_SET, true)
+        session.lock()
+    }
 }
